@@ -6,10 +6,12 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 
 ## What works
 
-This is the walking skeleton, bit P1 of [SDD-003](docs/SDD-003-platform-surface.md): write, watch, read, download, and come back
-with a reference. Names can be replaced by labels, with a separate list of who they are. All of it works without JavaScript.
+Bits P1 and P2 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
+come back with a reference. Names can be replaced by labels, with a separate list of who they are. All of it works without
+JavaScript.
 
-There is **no login yet**, so the app serves only the computer it runs on and refuses any other address.
+Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it
+runs on and refuses any other address.
 
 ## How it fits together
 
@@ -19,7 +21,7 @@ browser ── this app ──HTTP /api/v1── fr web ── queue ── fr s
 ```
 
 The app knows the daemon only by its [API](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/factualexec/schema/api-1.0.json).
-Accounts, reports and names are stored by the daemon. The app stores which reference belongs to which job, as a fingerprint.
+Accounts, reports and names are stored by the daemon. The app stores which reference belongs to which job, as a fingerprint, and for about a day the addresses that signed in.
 
 ## Run it
 
@@ -49,6 +51,40 @@ frplatform
 Settings: copy [`config.example.toml`](config.example.toml) and start with `frplatform --config config.toml`. If other people
 use the computer, turn on `[auth]` in the daemon's settings and put the same token under `[daemon]` here.
 
+## Let others in
+
+This needs a mail server and a web server that speaks https in front of the app.
+
+```toml
+[server]
+url = "https://report.example.org"
+
+[auth.email]
+server = "smtp.example.org"
+from = "FactualReport <no-reply@example.org>"
+user = "..."
+password = "..."
+```
+
+Keep this file readable for the app's user only. For nginx, inside the `server` block with your certificate:
+
+```nginx
+access_log off;             # the address of a report is the key to it
+client_max_body_size 2m;
+client_body_buffer_size 2m;  # keeps texts out of temporary files
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+If the web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
+about visitors, and make sure that only it can reach the app.
+
+**What the login is:** proof that somebody reads a mailbox. It opens submitting, and no report.
+[SDD-003 §0.2](docs/SDD-003-platform-surface.md) has the rules and their limits. To sign everybody out, stop the app and delete
+`signin.sqlite` in its data folder.
+
 ## Check a change
 
 ```bash
@@ -57,7 +93,7 @@ ruff check . && mypy && REDIS_URL=redis://127.0.0.1:6379/8 pytest
 
 Without `REDIS_URL`, the tests against the real daemon are skipped. **They empty nothing, but use a Redis database of their own.**
 
-To move to a newer daemon, change the commit under `daemon` in [`pyproject.toml`](pyproject.toml). `tests/test_real_daemon.py`
+To move to a newer daemon, change the version under `daemon` in [`pyproject.toml`](pyproject.toml). `tests/test_real_daemon.py`
 says whether the two still fit.
 
 ## Good to know

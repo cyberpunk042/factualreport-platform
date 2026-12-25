@@ -1,8 +1,10 @@
 # Copy to config.toml. An unknown key is an error, never a silent default.
 
 [server]
-host = "127.0.0.1"   # Only this computer, as long as there is no login (SDD-003, bit P2)
+host = "127.0.0.1"   # Another address needs a login, see [auth.email]
 port = 8080
+url = ""             # the address that people see, such as "https://report.example.org"
+proxy = "127.0.0.1"  # with https: the proxy in front, which must send X-Forwarded-For
 
 [daemon]
 url = "http://127.0.0.1:8732"   # where `fr web` listens
@@ -10,3 +12,14 @@ token = ""                      # the daemon's [auth].token
 
 [store]
 data_dir = "~/.local/share/frplatform"
+
+# Login by a code that is sent by email. Without this section there is no login: this is for
+# development, and the app then serves only the computer it runs on.
+#
+# [auth.email]
+# server = "smtp.example.org"
+# from = "FactualReport <no-reply@example.org>"
+# port = 587
+# security = "starttls"   # or "tls" (port 465), or "none" for a mail server on this computer
+# user = ""
+# password = ""

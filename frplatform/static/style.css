@@ -8,7 +8,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
 .top, main, .bottom { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
-.top { padding-top: 1.25rem; }
+.top { padding-top: 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
+.top form { color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
 .top a { color: var(--blue); font-weight: 600; text-decoration: none; }
 h1 { font: 600 2rem/1.25 Georgia, serif; margin: 2.5rem 0 .75rem; }
 h2 { font: 600 1.25rem/1.35 Georgia, serif; margin: 2.25rem 0 .4rem; }
@@ -27,6 +28,12 @@ input[type=radio] { width: 1.15rem; height: 1.15rem; margin: .25rem 0 0; flex: n
 .expect h2, .reference h2 { font: 600 1.0625rem system-ui, sans-serif; margin: 0; }
 button { font: 600 1.0625rem system-ui, sans-serif; padding: .8rem 1.5rem; border: 0; border-radius: 6px;
   background: var(--blue); color: var(--on-blue); cursor: pointer; }
+button.plain { background: none; color: var(--blue); padding: .8rem 0; text-decoration: underline; font-weight: 400; }
+.top button.plain { padding: .25rem; font-size: inherit; }
+main button { margin-right: 1.25rem; }
+.field { width: 100%; padding: .8rem 1rem; font: inherit; color: inherit; background: light-dark(#fff, #1d2327);
+  border: 1px solid var(--soft); border-radius: 6px; }
+.field.code { max-width: 14rem; font-size: 1.5rem; letter-spacing: .12em; }
 .notice { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .75rem 1rem; }
 code { overflow-wrap: anywhere; font-size: .9em; }
 progress { width: 100%; height: .6rem; accent-color: var(--blue); }

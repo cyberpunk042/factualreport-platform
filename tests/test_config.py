@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from frplatform.config import Config, ConfigError, load
+from frplatform.config import Config, ConfigError, Mail, load
+
+MAIL = '[auth.email]\nserver = "mail.example.org"\nfrom = "Site <no-reply@example.org>"\n'
+SITE = '[server]\nurl = "https://report.example.org"\n'
 
 
 def test_the_example_works() -> None:
@@ -18,6 +21,15 @@ def test_the_example_works() -> None:
     '[server]\nhost = "0.0.0.0"', '[server]\nport = "80"', "[server]\nport = true", "[server]\nport = 0",
     '[server]\nhots = "localhost"', '[auth]\nemail = "x"', "port = 1", "[server", '[daemon]\nurl = "ftp://localhost"',
     '[daemon]\nurl = "http://example.org"',
+    SITE,  # Everybody could reach it, without a login
+    MAIL,  # Which address would the message name?
+    "[auth]", SITE + MAIL + '[auth.sms]\nprovider = "x"', "auth = 1", "[auth]\nemail = true",
+    SITE + '[auth.email]\nserver = "mail.example.org"', SITE + MAIL + 'user = "me"', SITE + MAIL + 'pasword = "x"',
+    SITE + MAIL + 'security = "none"', SITE + MAIL + 'security = "ssl"',
+    '[server]\nurl = "http://report.example.org"\n' + MAIL,
+    '[server]\nurl = "http://localhost"\nhost = "0.0.0.0"\n' + MAIL,
+    '[server]\nurl = "https://report.example.org/app"\n' + MAIL,
+    SITE + 'proxy = "*"\n' + MAIL,
 ])
 def test_wrong_settings_are_refused(tmp_path: Path, text: str) -> None:
     file = tmp_path / "config.toml"
@@ -29,3 +41,12 @@ def test_wrong_settings_are_refused(tmp_path: Path, text: str) -> None:
 def test_a_named_file_must_exist(tmp_path: Path) -> None:
     with pytest.raises(ConfigError):
         load(tmp_path / "none.toml")
+
+
+def test_a_site_with_login(tmp_path: Path) -> None:
+    file = tmp_path / "config.toml"
+    file.write_text(SITE + 'host = "0.0.0.0"\n' + MAIL + 'user = "me"\npassword = "secret-word"')
+    config = load(file)
+    assert config.email == Mail("mail.example.org", "Site <no-reply@example.org>", user="me", password="secret-word")
+    assert config.behind_proxy
+    assert "secret-word" not in repr(config)

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Type the code · FactualReport{% endblock %}
+{% block main %}
+<h1><label for="code">Type the code</label></h1>
+<p class="lead">If {{ email }} is right, a message with 8 digits is on its way. The code works for 10 minutes, in this browser.</p>
+{% if problem %}<p class="notice" role="alert" id="problem">{{ problem }}</p>{% endif %}
+<form method="post" action="{{ url_for('sign_in') }}">
+{% include "_written.html" %}
+<input type="hidden" name="email" value="{{ email }}">
+<input class="field code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required autofocus{% if problem %} aria-describedby="problem"{% endif %}>
+<p>Only type a code that you asked for yourself, and give it to nobody.</p>
+<button type="submit">Prepare my report</button>
+</form>
+<h2>Nothing arrived?</h2>
+<p>Look in your spam folder too. One address gets 5 codes an hour and 10 a day at most.</p>
+<form method="post" action="{{ url_for('code') }}">
+{% include "_written.html" %}
+<input type="hidden" name="email" value="{{ email }}">
+<button type="submit" class="plain">Send a new code</button>
+<button type="submit" class="plain" formaction="{{ url_for('submit') }}">Use another address</button>
+</form>
+{% endblock %}

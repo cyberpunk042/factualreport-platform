@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Your email address · FactualReport{% endblock %}
+{% block main %}
+<h1><label for="email">Your email address</label></h1>
+<p class="lead">We send you a code to type on the next page. There is no password and no account.</p>
+{% if problem %}<p class="notice" role="alert" id="problem">{{ problem }}</p>{% endif %}
+<form method="post" action="{{ url_for('code') }}">
+{% include "_written.html" %}
+<input class="field" id="email" name="email" type="email" autocomplete="email" maxlength="254" required autofocus value="{{ email }}"{% if problem %} aria-describedby="problem"{% endif %}>
+<p>Your text has not been stored yet. The message shows the address of this site, but not that you wrote something.</p>
+<button type="submit">Send me a code</button>
+<button type="submit" class="plain" formaction="{{ url_for('edit') }}" formnovalidate>Back to my text</button>
+</form>
+{% endblock %}

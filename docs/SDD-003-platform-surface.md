@@ -1,7 +1,7 @@
 # SDD-003 — The Platform's Real Surface: a web app, passwordless, designed around what the platform is for
 
-> Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bit P1 is built;
-> its walk (§7) awaits the operator's judgment. P2 does not start before.
+> Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bits P1 and P2
+> are built. The operator judged P1's walk (§7) and started P2 the same day ("Start P2 login").
 > Owner: operator-directed 2026-12-25 ("the platform will not look like this at all… a real web app with SSR"); agent-authored, humbly.
 > Builds on: SDD-001 (the platform beneath), `FactualReport.md` (the vision), the improvement list's evidence.
 > A job will be made for the Claude AI session to take the build over; this doc is the design it should not have to guess at.
@@ -28,7 +28,7 @@ Where they differ from the text below, these hold.
 | 5 | **Without a login the app serves its own computer only.** Another address is a configuration error. | §5.1 |
 | 6 | **A code to type, not a link to click.** Mail scanners open links and can use them up. | §5.2 |
 
-Open before P2: whether today's NIST SP 800-63B-4 accepts a code by email. It could not be read when this was written.
+The question that was open here, whether NIST accepts a code by email, is answered in §0.2.
 
 ### P1: what the walk showed
 
@@ -43,6 +43,52 @@ Open before P2: whether today's NIST SP 800-63B-4 accepts a code by email. It co
 - **To judge by a person:** is the report understandable? One sentence can stand in up to four sections, and some stand in the
   wrong one: "Officer 1 claimed I was going 58 in a 45, but his radar gun was never calibrated" is under "What the writer
   says did not happen".
+
+## 0.2 The login, as built (P2)
+
+### A code by email is a weak proof, so it protects little
+
+NIST SP 800-63B-4, final, says: "Email SHALL NOT be used for out-of-band authentication"
+([source](https://github.com/usnistgov/800-63-4/blob/main/sp800-63b.html)). **This login therefore meets no NIST
+authentication level.** OWASP ASVS 5.0 ([V6](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x15-V6-Authentication.md),
+[V7](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md)) accepts such codes under conditions,
+and those are kept.
+
+The answer is not to drop email, which the operator chose, but to let it open nothing of value. **Signing in opens submitting
+only. A report is opened by its reference alone** (§5.4). Whoever steals a code can hand in a text of their own, and nothing
+else. If a later bit puts more behind the login, such as a list of one's reports, it needs a stronger way in first: passkeys.
+
+### Rules
+
+| What | Rule | Why |
+|---|---|---|
+| Code | 8 random digits, once, 10 minutes, 5 tries | ASVS 6.5.1, 6.5.3 to 6.5.5 |
+| Bound to | the browser that asked, by a random cookie | ASVS 6.6.2: a code from elsewhere is worthless |
+| One address | 5 codes an hour, 10 a day | At most 50 guesses a day at 100,000,000 codes |
+| One connection | 20 codes an hour | Nobody uses the site to flood mailboxes |
+| Everybody | 300 codes an hour | Protects the mail server's good name |
+| Session | ends after 30 quiet minutes, and after 12 hours in any case | §5.3 |
+| Sessions at once | not limited | Each opens submitting only |
+
+- **Writing keeps a session alive.** The start page tells the server that somebody types. The waiting page does not count.
+- **Nothing is stored of a person who has not signed in.** The text travels in the pages until the code is right.
+- **Nobody is told that an address had enough codes.** Else one could learn who uses this site. The page looks the same, the
+  mail server is asked the same way, and the limit stands on the page for everybody. The time it takes can still differ a little.
+- **The database holds no code, no session token and no text**, only fingerprints. Addresses are in it for about a day.
+
+### Where it differs from the text below
+
+- **Sessions are in a SQLite file, not in Redis** (§5.3, §8). By amendments 2 and 4 the app does not touch the daemon's Redis.
+  A second Redis only for sessions would be one more thing to run, and the limits would vanish with each restart.
+- **A report is not bound to the email address** (§4.4). Nothing here needs it, and a link between a person and a complaint is
+  better not kept without need. To be decided with P3.
+
+### What it does not do
+
+- **It does not stop a false copy of this site** that passes a code on within minutes. Only passkeys do.
+- **Everybody with an email address can sign in.** There is no list of allowed addresses.
+- **It was tested with a real SMTP server on the same machine, with TLS and a login, not yet with a mail provider.** Whether
+  the messages end up in spam depends on the domain's SPF, DKIM and DMARC records.
 
 ## 1. Humility first — what this doc is and is not
 

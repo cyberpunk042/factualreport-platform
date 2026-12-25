@@ -6,19 +6,24 @@ import json
 import logging
 from typing import Any
 
-from flask import Flask, Response, abort, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, g, make_response, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
 from frplatform import wording
 from frplatform.config import Config
 from frplatform.daemon import ENDED, Daemon, DaemonDown, DaemonError, HttpDaemon
+from frplatform.mail import AddressRefused, MailDown, Mailer, SmtpMailer
 from frplatform.references import References
+from frplatform.signin import CODE_SECONDS, SignIn, TooMany, Verdict, clean_address
 
 log = logging.getLogger("frplatform")
 
 # The daemon's limit is 100,000 characters; the form may send 12 bytes for one
 MAX_BYTES = 2_000_000
 NAMES = {"keep": "inline", "separate": "separate"}
+
+NO_CODE = ("We cannot send a code right now. Nothing was sent, and your text is still here. Please try again "
+           "in a few minutes, or tell the people who run this site.")
 
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; "
@@ -30,13 +35,54 @@ HEADERS = {
 }
 
 
-def create_app(config: Config, daemon: Daemon | None = None) -> Flask:
-    """The web app. Tests may bring a daemon of their own."""
+def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | None = None,
+               signin: SignIn | None = None) -> Flask:
+    """The web app. Tests may bring parts of their own."""
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=MAX_BYTES, MAX_FORM_MEMORY_SIZE=MAX_BYTES)
     app.jinja_env.globals["CERTAINTY"] = wording.CERTAINTY
     api: Daemon = daemon or HttpDaemon(config.daemon_url, config.daemon_token)
     references = References(config.data_dir)
+    if config.email:
+        mailer = mailer or SmtpMailer(config.email, config.url)
+        signin = signin or SignIn(config.data_dir)
+    else:
+        signin = None  # Development: everything is open, and only this computer is served
+    # The __Host- prefix keeps other sites on the same domain from planting a cookie here
+    prefix = "__Host-" if config.behind_proxy else ""
+    session_cookie, challenge_cookie = f"{prefix}session", f"{prefix}challenge"
+
+    def set_cookie(response: BaseResponse, name: str, value: str, seconds: int | None = None) -> None:
+        response.set_cookie(name, value, max_age=seconds, path="/", secure=config.behind_proxy, httponly=True,
+                            samesite="Strict")
+
+    def drop_cookie(response: BaseResponse, name: str) -> None:
+        response.delete_cookie(name, path="/", secure=config.behind_proxy, httponly=True, samesite="Strict")
+
+    @app.context_processor
+    def shared() -> dict[str, Any]:
+        return {"login": signin is not None, "address": g.get("address"), "site": config.url or request.host_url[:-1]}
+
+    @app.before_request
+    def only_from_our_own_pages() -> None:
+        """No other site may send a form here. The cookies' SameSite guards the older browsers."""
+        if request.method == "POST":
+            if request.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+                abort(403)
+
+    @app.before_request
+    def who() -> None:
+        token = request.cookies.get(session_cookie)
+        if signin and token and request.endpoint != "static":
+            # The waiting page asks by itself, which does not mean that somebody is there
+            g.address = signin.address(token, active=request.endpoint != "progress")
+
+    def client() -> str | None:
+        """Who asks, or None if the proxy does not tell."""
+        if config.behind_proxy and request.remote_addr == config.proxy:
+            log.warning("The proxy sends no X-Forwarded-For, so codes cannot be counted for each visitor")
+            return None
+        return request.remote_addr
 
     def job_of(reference: str) -> tuple[str, dict[str, Any]]:
         job_id = references.job_id(reference)
@@ -61,13 +107,102 @@ def create_app(config: Config, daemon: Daemon | None = None) -> Flask:
     def start() -> str:
         return render_template("start.html", text="", names="keep", problem=None)
 
-    @app.post("/reports")
-    def submit() -> BaseResponse | tuple[str, int]:
+    def written() -> dict[str, str]:
+        """What the person wrote. Every page on the way to the report carries it on.
+
+        So nobody has to write it twice, and nothing is stored of somebody who did not sign in.
+        """
         # Browsers send line ends as CR LF. The narrative should be as it was typed
         text = request.form.get("text", "").replace("\r\n", "\n")
         names = request.form.get("names", "keep")
         if names not in NAMES:
             abort(400)
+        return {"text": text, "names": names}
+
+    @app.post("/")
+    def edit() -> str:
+        """Back from signing in to the text."""
+        return render_template("start.html", **written(), problem=None)
+
+    @app.post("/reports")
+    def submit() -> BaseResponse | tuple[str, int]:
+        form = written()
+        if signin and not g.get("address") and form["text"].strip():
+            return render_template("sign_in.html", **form, email="", problem=None), 200
+        return hand_over(form)
+
+    @app.post("/code")
+    def code() -> BaseResponse | tuple[str, int]:
+        """Send a code."""
+        form = written()
+        if signin is None or mailer is None:
+            abort(404)
+        if g.get("address"):
+            return hand_over(form)
+        email = request.form.get("email", "")
+
+        def again(problem: str, status: int) -> tuple[str, int]:
+            return render_template("sign_in.html", **form, email=email, problem=problem), status
+
+        to = clean_address(email)
+        if to is None:
+            return again("This does not look like an email address. Please check it.", 422)
+        try:
+            asked = signin.ask(to, client())
+        except TooMany as e:
+            if e.client:
+                return again("Too many codes were asked for from your connection. Please try again in an hour.", 429)
+            log.error("No code was sent: the limit for all addresses together is reached")
+            return again(NO_CODE, 503)
+        try:
+            mailer.send(to if asked.send else None, asked.code)
+        except MailDown as e:
+            signin.forget(asked.challenge)
+            if isinstance(e, AddressRefused):
+                return again("Our mail server cannot send to this address. Please check it.", 422)
+            return again(NO_CODE, 503)
+        response = make_response(render_template("code.html", **form, email=to, problem=None))
+        set_cookie(response, challenge_cookie, asked.challenge, CODE_SECONDS)
+        return response
+
+    @app.post("/sign-in")
+    def sign_in() -> BaseResponse | tuple[str, int]:
+        """Check the code, then go on with what the person wrote."""
+        form = written()
+        if signin is None:
+            abort(404)
+        if g.get("address"):  # A second click on the button
+            return hand_over(form)
+        email = request.form.get("email", "")
+        verdict, token = signin.check(request.cookies.get(challenge_cookie, ""), request.form.get("code", ""))
+        if verdict is Verdict.WRONG:
+            return render_template("code.html", **form, email=email, problem="This is not the code we sent. If you "
+                                   "asked more than once, please use the newest message."), 422
+        if verdict is Verdict.OVER:
+            return render_template("sign_in.html", **form, email=email,
+                                   problem="This code can no longer be used. Please ask for a new one."), 422
+        g.address = signin.address(token, active=True)
+        response = make_response(hand_over(form))
+        set_cookie(response, session_cookie, token)
+        drop_cookie(response, challenge_cookie)
+        return response
+
+    @app.post("/session")
+    def stay() -> tuple[str, int]:
+        """The start page tells that somebody is writing. `who` did the rest."""
+        return "", 204
+
+    @app.post("/sign-out")
+    def sign_out() -> BaseResponse:
+        if signin:
+            signin.end(request.cookies.get(session_cookie, ""))
+        response = redirect(url_for("start"), 303)
+        drop_cookie(response, session_cookie)
+        return response
+
+    def hand_over(form: dict[str, str]) -> BaseResponse | tuple[str, int]:
+        """Give the text to the daemon."""
+        text, names = form["text"], form["names"]
 
         def again(problem: str, status: int) -> tuple[str, int]:
             """The form with everything still in it: nobody should have to write this twice."""
@@ -126,6 +261,10 @@ def create_app(config: Config, daemon: Daemon | None = None) -> Flask:
 
     def problem(status: int, title: str, text: str) -> tuple[str, int]:
         return render_template("problem.html", title=title, text=text), status
+
+    @app.errorhandler(403)
+    def foreign(_e: Any) -> tuple[str, int]:
+        return problem(403, "This did not come from our page", "Please open the start page and send it from there.")
 
     @app.errorhandler(404)
     def missing(_e: Any) -> tuple[str, int]:

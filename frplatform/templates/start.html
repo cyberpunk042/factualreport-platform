@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block head %}{% if address %}<script src="{{ url_for('static', filename='session.js') }}" defer></script>{% endif %}{% endblock %}
 {% block main %}
 <h1><label for="text">Tell us what happened</label></h1>
 <p class="lead">Write it in your own words, in English. You will get a report that says the same in neutral words.</p>
@@ -17,7 +18,8 @@
 <section class="expect">
 <h2>What to expect</h2>
 <p>Your tone and phrasing will not be kept; what you say happened should be. This is done automatically and makes mistakes, so please compare the report with your own words. If something is wrong, you can write it again.</p>
-<p>We do not check or confirm what you write. Your text and the report are stored so that you can come back to them.</p>
+{% if login and not address %}<p>When you send it, we ask for your email address and mail you a code. This keeps out people who would flood us. We do not store the address with your report, and we delete it after about a day.</p>
+{% endif %}<p>We do not check or confirm what you write. Your text and the report are stored so that you can come back to them.</p>
 </section>
 <button type="submit">Prepare my report</button>
 </form>

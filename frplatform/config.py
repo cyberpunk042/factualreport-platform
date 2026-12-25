@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import ipaddress
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from email.utils import parseaddr
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -15,19 +16,47 @@ class ConfigError(ValueError):
 
 
 @dataclass(frozen=True)
+class Mail:
+    """The mail server that sends the codes."""
+
+    server: str = ""
+    sender: str = ""
+    port: int = 587
+    security: str = "starttls"
+    user: str = ""
+    password: str = field(default="", repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.server or not self.sender:
+            raise ConfigError("[auth.email] needs both server and from")
+        if "@" not in parseaddr(self.sender)[1] or not self.sender.isprintable():
+            raise ConfigError(f"[auth.email].from is not an address: {self.sender!r}")
+        if not 0 < self.port < 65536:
+            raise ConfigError(f"[auth.email].port cannot be {self.port}")
+        if self.security not in ("starttls", "tls", "none"):
+            raise ConfigError("[auth.email].security must be starttls, tls or none")
+        if self.security == "none" and not _is_loopback(self.server):
+            raise ConfigError("[auth.email].security can be none only for a mail server on this computer")
+        if bool(self.user) != bool(self.password):
+            raise ConfigError("[auth.email] needs both user and password, or neither")
+
+
+@dataclass(frozen=True)
 class Config:
     """All settings, checked."""
 
     host: str = "127.0.0.1"
     port: int = 8080
+    url: str = ""
+    proxy: str = "127.0.0.1"
+    email: Mail | None = None
     daemon_url: str = "http://127.0.0.1:8732"
     daemon_token: str = ""
     data_dir: Path = Path("~/.local/share/frplatform")
 
     def __post_init__(self) -> None:
-        if not _is_loopback(self.host):
-            # Remove this only together with P2: until then anybody who reaches the app may use it
-            raise ConfigError(f"[server].host is {self.host!r}. Without a login the app serves this computer only")
+        object.__setattr__(self, "url", self.url.rstrip("/"))
+        self._check_who_can_reach_it()
         if not 0 < self.port < 65536:
             raise ConfigError(f"[server].port cannot be {self.port}")
         address = urlsplit(self.daemon_url)
@@ -37,14 +66,44 @@ class Config:
             raise ConfigError("[daemon].url must be https on another computer: narratives travel over it")
         object.__setattr__(self, "data_dir", self.data_dir.expanduser())
 
+    def _check_who_can_reach_it(self) -> None:
+        site = urlsplit(self.url)
+        if self.url and (site.scheme not in ("http", "https") or not site.hostname
+                         or self.url != f"{site.scheme}://{site.netloc}" or "@" in site.netloc):
+            raise ConfigError(f"[server].url must look like https://report.example.org, not {self.url!r}")
+        here = _is_loopback(site.hostname or "localhost")
+        if self.email is None and not (here and _is_loopback(self.host)):
+            raise ConfigError("Without a login the app serves this computer only. Set up [auth.email] first")
+        if self.email and not self.url:
+            raise ConfigError("[auth.email] needs [server].url: the message says where the code belongs")
+        if self.url and site.scheme == "http" and not (here and _is_loopback(self.host)):
+            raise ConfigError("[server].url must be https if other computers can reach the app")
+        try:
+            ipaddress.ip_address(self.proxy)
+        except ValueError:
+            raise ConfigError(f"[server].proxy is not an IP address: {self.proxy!r}") from None
+
+    @property
+    def behind_proxy(self) -> bool:
+        """The app itself speaks no https, so there is a proxy in front if its address is https."""
+        return self.url.startswith("https:")
+
 
 # (section, key) -> (field, type)
 _KEYS: dict[tuple[str, str], tuple[str, type]] = {
     ("server", "host"): ("host", str),
     ("server", "port"): ("port", int),
+    ("server", "url"): ("url", str),
+    ("server", "proxy"): ("proxy", str),
     ("daemon", "url"): ("daemon_url", str),
     ("daemon", "token"): ("daemon_token", str),
     ("store", "data_dir"): ("data_dir", str),
+    ("auth.email", "server"): ("server", str),
+    ("auth.email", "from"): ("sender", str),
+    ("auth.email", "port"): ("port", int),
+    ("auth.email", "security"): ("security", str),
+    ("auth.email", "user"): ("user", str),
+    ("auth.email", "password"): ("password", str),
 }
 
 
@@ -57,16 +116,25 @@ def load(path: Path | None) -> Config:
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"Cannot read {path}: {e}") from e
     values: dict[str, Any] = {}
+    mail: dict[str, Any] = {}
+    if "auth" in data:
+        auth = data.pop("auth")
+        if not isinstance(auth, dict) or set(auth) != {"email"}:
+            raise ConfigError("[auth] must have [auth.email] and nothing else. There is no login by SMS yet")
+        data["auth.email"] = auth["email"]
     for section, keys in data.items():
         if not isinstance(keys, dict):
             raise ConfigError(f"Unknown setting {section}")
         for key, value in keys.items():
             if (section, key) not in _KEYS:
                 raise ConfigError(f"Unknown setting [{section}].{key}")
-            field, kind = _KEYS[section, key]
+            name, kind = _KEYS[section, key]
             if type(value) is not kind:
                 raise ConfigError(f"[{section}].{key} must be {kind.__name__}, not {type(value).__name__}")
-            values[field] = Path(str(value)) if field == "data_dir" else value
+            target = mail if section == "auth.email" else values
+            target[name] = Path(str(value)) if name == "data_dir" else value
+    if "auth.email" in data:
+        values["email"] = Mail(**mail)
     return Config(**values)
 
 
