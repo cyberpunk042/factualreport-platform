@@ -1,0 +1,86 @@
+"""The app and the real daemon together. If this breaks, the two no longer fit."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import pytest
+from flask.testing import FlaskClient
+
+from frplatform import wording
+from frplatform.app import create_app
+from frplatform.config import Config
+from frplatform.daemon import DaemonDown, HttpDaemon
+from tests.conftest import PROGRESS, REPORT
+from tests.test_pages import send, words
+
+TEXT = "Officer Greg Hanson, badge number 4821, grabbed me on Elm Street on Monday. I did not resist. He is a liar."
+
+
+@pytest.fixture()
+def site(real: HttpDaemon, tmp_path: Path) -> FlaskClient:
+    return create_app(Config(data_dir=tmp_path), real).test_client()
+
+
+def finish(site: FlaskClient, address: str) -> str:
+    for _ in range(150):
+        page = site.get(address)
+        if 'id="progress"' not in page.get_data(as_text=True):
+            return words(page)
+        time.sleep(0.2)
+    raise AssertionError("The report was not made in 30 seconds")
+
+
+def test_from_account_to_report(site: FlaskClient) -> None:
+    address = send(site, TEXT, "separate").location
+    page = finish(site, address)
+    assert "Officer 1 grabbed Reporter on Place 1." in page
+    assert "I did not resist." in page
+    assert "NTNRT" not in page
+    for name in ("Hanson", "4821", "Elm Street"):
+        assert name not in page
+        assert name not in site.get(f"{address}/report.json").get_data(as_text=True)
+        assert name in words(site.get(f"{address}/names"))
+    assert "NEUTRALIZED REPORT" in site.get(f"{address}/report.txt").get_data(as_text=True)
+
+
+def test_names_stay_if_asked(site: FlaskClient) -> None:
+    address = send(site, TEXT).location
+    assert "Hanson" in finish(site, address)
+    assert site.get(f"{address}/names").status_code == 410
+
+
+def test_other_languages_are_refused_at_once(site: FlaskClient) -> None:
+    answer = send(site, "Der Beamte hat mich am Montag auf der Strasse festgehalten und geschlagen.")
+    assert answer.status_code == 422
+    assert "Der Beamte" in words(answer)
+
+
+def test_a_wrong_token_is_our_problem_not_the_persons(real: HttpDaemon, tmp_path: Path) -> None:
+    with pytest.raises(DaemonDown):
+        HttpDaemon("http://127.0.0.1:18732", "wrong").submit(TEXT, "inline")
+
+
+def test_the_stand_in_is_like_the_real_one(real: HttpDaemon, site: FlaskClient) -> None:
+    """Else the other tests prove nothing."""
+    job_id = real.submit(TEXT, "inline")
+    while real.job(job_id)["status"] in ("queued", "accepted", "running"):
+        time.sleep(0.2)
+    assert set(real.job(job_id)["progress"]) == set(PROGRESS)
+    report = real.report(job_id)
+    assert set(report) == set(REPORT)
+    assert set(report["record"]) == set(REPORT["record"])
+
+
+def test_every_section_and_stage_has_words(real: HttpDaemon) -> None:
+    import factualreport
+
+    file = Path(factualreport.__file__).parent / "schema" / "result-1.3.json"
+    known = set(json.loads(file.read_text(encoding="utf-8"))["x-sections"])
+    assert known - set(wording.SECTIONS) == {"unresolved_events"}  # Shown as "excerpts"
+    job_id = real.submit(TEXT, "inline")
+    while real.job(job_id)["status"] in ("queued", "accepted", "running"):
+        time.sleep(0.2)
+    assert set(real.report(job_id)["record"]["steps"]) <= set(wording.STAGES)

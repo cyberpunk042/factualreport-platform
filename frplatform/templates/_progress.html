@@ -1,0 +1,7 @@
+<p class="now">{{ progress.line }}</p>
+{% if progress.total %}
+<progress max="{{ progress.total }}" value="{{ progress.step }}">{{ progress.step }} of {{ progress.total }}</progress>
+<p class="small">Step {{ progress.step }} of {{ progress.total }}{% if progress.left %} · usually {{ progress.left }}{% endif %}</p>
+{% elif progress.left %}
+<p class="small">The wait is usually {{ progress.left }}.</p>
+{% endif %}

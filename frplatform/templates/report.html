@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Your report · FactualReport{% endblock %}
+{% block main %}
+<article>
+<h1>Report</h1>
+<p class="small">Made on {{ report.record.made_at[:10] }}. It restates one person's account. Nothing in it has been verified. “Reporter” is the person who wrote the account.</p>
+{% if separate %}
+<p class="notice">Names, places and numbers were replaced by labels. Some can be missed, so read the report before you share it.
+<a class="screen" href="{{ url_for('names', reference=reference) }}">See what the labels stand for</a></p>
+{% endif %}
+{% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
+{% if reworded or not sections %}
+<pre class="text">{{ report.text }}</pre>
+{% else %}
+{% for section in sections %}
+<section id="{{ section.id }}">
+<h2>{{ section.title }}</h2>
+{% if section.note %}<p class="about">{{ section.note }}</p>{% endif %}
+{% if section.id == "narrative" %}
+{% for item in section["items"] %}<p class="account">{{ item.text }}</p>{% endfor %}
+{% else %}
+<ul>
+{% for item in section["items"] %}
+<li>
+{%- if item.when and item.when not in item.text %}<span class="when">{{ item.when }}</span> {% endif -%}
+{%- if item.speaker %}<span class="when">{{ item.speaker }}:</span> {% endif -%}
+{{ item.text }}
+{%- if item.replacement %} → {{ item.replacement }}{% elif section.id == "original_wording" %} (left out){% endif %}
+{%- if item.note %}<span class="why">{{ item.note }}</span>{% endif %}
+{%- if item.certainty and section.id not in ("denials", "reported_claims") %}<span class="why">{{ CERTAINTY.get(item.certainty, item.certainty) }}</span>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+<section class="limits">
+<h2>What this report can miss</h2>
+<p>If one sentence tells of several acts, some may be missing above. Accusations can pass without being listed. Please compare the report with what you wrote.</p>
+</section>
+</article>
+<section class="screen">
+<h2>Save it</h2>
+<p>Print this page, or download it as <a href="{{ url_for('as_text', reference=reference) }}">text</a> or <a href="{{ url_for('as_json', reference=reference) }}">data (JSON)</a>.</p>
+{% include "_reference.html" %}
+<details><summary>How this report was made</summary>
+<dl>
+<dt>Made at</dt><dd>{{ report.record.made_at }}</dd>
+<dt>Program</dt><dd>{{ report.record.versions.ntnrt }}, <code>{{ report.record.code }}</code></dd>
+<dt>Rules</dt><dd>{{ report.record.rules.profile }}, <code>{{ report.record.rules.fingerprint }}</code></dd>
+<dt>Steps</dt><dd>{{ report.record.steps | length }}</dd>
+<dt>AI models</dt><dd>{% if report.record.writing_models %}{{ report.record.writing_models | map(attribute="model") | join(", ") }}{% else %}None. Rules alone wrote it.{% endif %}</dd>
+</dl></details>
+<p><a href="{{ url_for('start') }}">Something is wrong? Write it again.</a> This makes a new report; this one stays.</p>
+</section>
+{% endblock %}

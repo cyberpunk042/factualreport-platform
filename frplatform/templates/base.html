@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FactualReport{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top"><a href="{{ url_for('start') }}">FactualReport</a></header>
+<main>{% block main %}{% endblock %}</main>
+<footer class="bottom">
+<p>FactualReport puts accounts into neutral words. It does not verify them and does not judge anybody.</p>
+<p class="dev">Development version without login. It serves this computer only.</p>
+</footer>
+</body>
+</html>

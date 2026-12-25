@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Your report is being prepared · FactualReport{% endblock %}
+{% block head %}<noscript><meta http-equiv="refresh" content="3"></noscript>
+<script src="{{ url_for('static', filename='waiting.js') }}" defer></script>{% endblock %}
+{% block main %}
+<h1>Your report is being prepared</h1>
+<div id="progress" aria-live="polite" data-url="{{ url_for('progress', reference=reference) }}">{% include "_progress.html" %}</div>
+<p>You can stay here or close this page and come back.</p>
+{% include "_reference.html" %}
+{% endblock %}

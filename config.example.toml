@@ -1,0 +1,12 @@
+# Copy to config.toml. An unknown key is an error, never a silent default.
+
+[server]
+host = "127.0.0.1"   # Only this computer, as long as there is no login (SDD-003, bit P2)
+port = 8080
+
+[daemon]
+url = "http://127.0.0.1:8732"   # where `fr web` listens
+token = ""                      # the daemon's [auth].token
+
+[store]
+data_dir = "~/.local/share/frplatform"

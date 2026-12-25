@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}No report was made · FactualReport{% endblock %}
+{% block main %}
+<h1>No report was made</h1>
+{% if status == "refused" %}<p>We could not make a report from this text. It has to be in English and tell what happened.</p>
+{% elif status == "cancelled" %}<p>The work on this report was stopped before it was finished.</p>
+{% else %}<p>We could not finish your report. That is a fault on our side, not in what you wrote. If it happens again, a shorter text can help.</p>{% endif %}
+<p><a href="{{ url_for('start') }}">Try again</a></p>
+{% endblock %}
