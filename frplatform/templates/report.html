@@ -3,10 +3,16 @@
 {% block main %}
 <article>
 <h1>Report</h1>
+{% if view.versions | length > 1 %}
+<p class="notice screen">Version {{ view.number }} of {{ view.versions | length }}.
+{% if view.number < view.versions[-1].number %}<b>There is a newer one.</b> <a href="{{ url_for('report', reference=view.reference) }}">Go to the newest</a>{% endif %}
+{% if before %}<a href="{{ url_for('changes', reference=view.reference, number=view.number) }}">See what changed since version {{ before.number }}</a>{% endif %}</p>
+{% endif %}
 <p class="small">Made on {{ report.record.made_at[:10] }}. It restates one person's account. Nothing in it has been verified. “Reporter” is the person who wrote the account.</p>
 {% if separate %}
 <p class="notice">Names, places and numbers were replaced by labels. Some can be missed, so read the report before you share it.
-<a class="screen" href="{{ url_for('names', reference=reference) }}">See what the labels stand for</a></p>
+{% if kept %}<b>These words stayed, but could be names: {{ kept }}.</b>{% endif %}
+{% if view.writer %}<a class="screen" href="{{ url_for('names', reference=view.reference, number=view.number) }}">See what the labels stand for</a>{% endif %}</p>
 {% endif %}
 {% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
 {% if reworded or not sections %}
@@ -37,21 +43,18 @@
 {% endif %}
 <section class="limits">
 <h2>What this report can miss</h2>
-<p>If one sentence tells of several acts, some may be missing above. Accusations can pass without being listed. Please compare the report with what you wrote.</p>
+<p>If one sentence tells of several acts, some may be missing above. Accusations can pass without being listed. {% if view.writer %}Please compare the report with <a class="screen" href="{{ url_for('text', reference=view.reference, number=view.number) }}">what you wrote</a><span class="print">what you wrote</span>.{% endif %}</p>
 </section>
 </article>
 <section class="screen">
+<h2>Why does it say this?</h2>
+<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See how this report was made</a>: which sentence each event comes from, which words were changed, and what the program was unsure of.</p>
+{% if view.writer %}
+<h2>Is something wrong?</h2>
+<p><a href="{{ url_for('revise', reference=view.reference) }}">Change your text</a>. You get a new version, and this one stays.</p>
+{% endif %}
 <h2>Save it</h2>
-<p>Print this page, or download it as <a href="{{ url_for('as_text', reference=reference) }}">text</a> or <a href="{{ url_for('as_json', reference=reference) }}">data (JSON)</a>.</p>
+<p>Print this page, or download it as <a href="{{ url_for('as_text', reference=view.reference, number=view.number) }}">text</a> or <a href="{{ url_for('as_json', reference=view.reference, number=view.number) }}">data (JSON)</a>.</p>
 {% include "_reference.html" %}
-<details><summary>How this report was made</summary>
-<dl>
-<dt>Made at</dt><dd>{{ report.record.made_at }}</dd>
-<dt>Program</dt><dd>{{ report.record.versions.ntnrt }}, <code>{{ report.record.code }}</code></dd>
-<dt>Rules</dt><dd>{{ report.record.rules.profile }}, <code>{{ report.record.rules.fingerprint }}</code></dd>
-<dt>Steps</dt><dd>{{ report.record.steps | length }}</dd>
-<dt>AI models</dt><dd>{% if report.record.writing_models %}{{ report.record.writing_models | map(attribute="model") | join(", ") }}{% else %}None. Rules alone wrote it.{% endif %}</dd>
-</dl></details>
-<p><a href="{{ url_for('start') }}">Something is wrong? Write it again.</a> This makes a new report; this one stays.</p>
 </section>
 {% endblock %}

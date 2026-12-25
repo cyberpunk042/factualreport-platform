@@ -81,7 +81,7 @@ else. If a later bit puts more behind the login, such as a list of one's reports
 - **Sessions are in a SQLite file, not in Redis** (§5.3, §8). By amendments 2 and 4 the app does not touch the daemon's Redis.
   A second Redis only for sessions would be one more thing to run, and the limits would vanish with each restart.
 - **A report is not bound to the email address** (§4.4). Nothing here needs it, and a link between a person and a complaint is
-  better not kept without need. To be decided with P3.
+  better not kept without need. **P3 was built without it** (operator, 2026-12-25: "Start P3 unlinked").
 
 ### What it does not do
 
@@ -89,6 +89,51 @@ else. If a later bit puts more behind the login, such as a list of one's reports
 - **Everybody with an email address can sign in.** There is no list of allowed addresses.
 - **It was tested with a real SMTP server on the same machine, with TLS and a login, not yet with a mail provider.** Whether
   the messages end up in spam depends on the domain's SPF, DKIM and DMARC records.
+
+## 0.3 Audit view, return and revision, as built (P3)
+
+### Two addresses
+
+§4.4 wants a reference to share and a way to revise with it. One address cannot do both: whoever got the report to read it could
+then replace it. So each report has two.
+
+| | The writer's | The reader's |
+|---|---|---|
+| Every version of the report, and how it was made | yes | yes |
+| Comparison of the reports | yes | yes |
+| The writer's own text, and its comparison | yes | no |
+| The list behind the labels | yes | no |
+| A new version | yes, after signing in | no |
+
+The reader's is computed from the writer's by SHA-256, so there is no way back from it. Only its fingerprint is stored. Reports
+from before P3 get theirs when their writer next opens them. The old address stays the writer's: **whoever was given it before
+P3 can still open everything.**
+
+Without labels, the report itself holds the names, so the reader sees them there. That is the writer's choice on the first page.
+
+### Why it says that
+
+"How this report was made" shows, in this order: each event beside the sentence that tells it, the words that were replaced, what
+to be careful with, what an AI model did, which rules matched, what happened when, and the fingerprints that let somebody repeat
+the run.
+
+- **A rule that matched is not a change.** The Engine notes "Mark an accusation as alleged: 'lied'" also where the report still
+  says "lied". The page says so, and lists changes only from the Engine's own list of them.
+- **That list has gaps.** The Engine drops "clearly" and adds "allegedly" without listing it. The page says this too. The writer
+  gets the one complete view: their own text beside the account in the report, with every difference marked.
+- **The sentence behind a line is known for events only**, not yet for every other part of the report.
+
+### Versions
+
+"Change your text" opens the earlier text again and makes a new version under the same addresses. All versions stay, also in the
+reader's view, and also if the new one fails. Two versions are compared part by part. The page warns that labels are given anew
+("Officer 1" can be somebody else), and it says so if the program itself changed in between.
+
+### What it does not do
+
+- It cannot call an address back. If the reader's address reaches the wrong person, there is no switch to close it yet.
+- After `fr gc`, the old texts and reports are gone. The log and the dates stay.
+- It finds no lost address: nobody knows which address wrote which report.
 
 ## 1. Humility first — what this doc is and is not
 

@@ -41,7 +41,7 @@ def test_the_job_id_opens_nothing_and_is_not_shown(client: FlaskClient) -> None:
 def test_the_reference_itself_is_not_stored(client: FlaskClient, tmp_path: Path) -> None:
     reference = send(client).location.removeprefix("/r/")
     with sqlite3.connect(tmp_path / "references.sqlite") as db:
-        assert reference not in str(db.execute("SELECT * FROM submissions").fetchall())
+        assert reference not in str([db.execute(f"SELECT * FROM {t}").fetchall() for t in ("versions", "readers")])
 
 
 @pytest.mark.parametrize(("problem", "status"), [
@@ -80,11 +80,11 @@ def test_waiting(client: FlaskClient, daemon: StandIn) -> None:
     daemon.status = "running"
     daemon.progress.update(position=None, stage_name="extract_events", stage_index=13, stage_total=31)
     daemon.progress["remaining_ms"] = 9000
-    now = words(client.get(f"{address}/progress"))
+    now = words(client.get(f"{address}/1/progress"))
     assert "Finding people, places and events" in now
     assert "Step 13 of 31 · usually about 9 seconds" in now
     daemon.status = "done"
-    assert client.get(f"{address}/progress").status_code == 204
+    assert client.get(f"{address}/1/progress").status_code == 204
 
 
 @pytest.mark.parametrize(("status", "said"), [
@@ -94,8 +94,9 @@ def test_no_report(client: FlaskClient, daemon: StandIn, status: str, said: str)
     daemon.status = status
     address = send(client).location
     assert said in words(client.get(address))
-    for file in ("report.txt", "report.json", "names"):
-        assert client.get(f"{address}/{file}").status_code == 404
+    for file in ("report.txt", "report.json", "names", "changes"):
+        assert client.get(f"{address}/1/{file}").status_code == 404
+    assert client.get(f"{address}/1/how").status_code == 200
 
 
 def test_a_rejected_ai_wording_is_told(client: FlaskClient, daemon: StandIn) -> None:
@@ -122,7 +123,7 @@ def test_a_section_we_do_not_know_is_shown_too(client: FlaskClient, daemon: Stan
 
 
 def test_a_deleted_report(client: FlaskClient, daemon: StandIn) -> None:
-    answer = client.get(send(client).location + "/names")
+    answer = client.get(send(client).location + "/1/names")
     assert answer.status_code == 410
     assert "no longer kept" in words(answer)
 
@@ -137,7 +138,7 @@ def test_the_daemon_is_away(client: FlaskClient, daemon: StandIn) -> None:
 
 def test_no_page_tells_others_its_address_or_is_kept(client: FlaskClient) -> None:
     address = send(client).location
-    for path in ("/", address, f"{address}/report.txt", "/r/unknown"):
+    for path in ("/", address, f"{address}/1/report.txt", f"{address}/1/text", "/return", "/r/unknown"):
         headers = client.get(path).headers
         assert headers["Referrer-Policy"] == "no-referrer"
         assert headers["Cache-Control"] == "no-store"

@@ -12,8 +12,9 @@ from flask.testing import FlaskClient
 from frplatform import wording
 from frplatform.app import create_app
 from frplatform.config import Config
-from frplatform.daemon import DaemonDown, HttpDaemon
-from tests.conftest import PROGRESS, REPORT
+from frplatform.daemon import API, DaemonDown, HttpDaemon
+from frplatform.references import for_reading
+from tests.conftest import LOG, PROGRESS, REPORT
 from tests.test_pages import send, words
 
 TEXT = "Officer Greg Hanson, badge number 4821, grabbed me on Elm Street on Monday. I did not resist. He is a liar."
@@ -41,15 +42,38 @@ def test_from_account_to_report(site: FlaskClient) -> None:
     assert "NTNRT" not in page
     for name in ("Hanson", "4821", "Elm Street"):
         assert name not in page
-        assert name not in site.get(f"{address}/report.json").get_data(as_text=True)
-        assert name in words(site.get(f"{address}/names"))
-    assert "NEUTRALIZED REPORT" in site.get(f"{address}/report.txt").get_data(as_text=True)
+        assert name not in site.get(f"{address}/1/report.json").get_data(as_text=True)
+        assert name not in words(site.get(f"{address}/1/how"))
+        assert name in words(site.get(f"{address}/1/names"))
+    assert "NEUTRALIZED REPORT" in site.get(f"{address}/1/report.txt").get_data(as_text=True)
+
+
+def test_the_audit_and_a_revision(site: FlaskClient) -> None:
+    address = send(site, TEXT, "separate").location
+    finish(site, address)
+    how = words(site.get(f"{address}/1/how"))
+    assert "Officer 1, [Badge 1], grabbed me on Place 1 on Monday." in how or "grabbed me on Place 1" in how
+    assert "The text was handed in" in how and "The report was ready" in how
+    assert "NTNRT" not in how
+    form = site.get(f"{address}/revise").get_data(as_text=True)
+    assert TEXT in form and 'value="separate" checked' in form
+    changed = TEXT.replace("grabbed me", "held me")
+    data = {"text": changed, "names": "separate", "revises": address.removeprefix("/r/")}
+    assert site.post("/reports", data=data).location == address
+    finish(site, address)
+    changes = site.get(f"{address}/2/changes").get_data(as_text=True)
+    assert "<del>grabbed</del>" in changes and "<ins>held</ins>" in changes
+    reader = for_reading(address.removeprefix("/r/"))
+    for page in (f"/r/{reader}", f"/r/{reader}/2/changes", f"/r/{reader}/1/how", f"/r/{reader}/2/report.json"):
+        shown = site.get(page).get_data(as_text=True)
+        for name in ("Hanson", "4821", "Elm Street", address):
+            assert name not in shown, (page, name)
 
 
 def test_names_stay_if_asked(site: FlaskClient) -> None:
     address = send(site, TEXT).location
     assert "Hanson" in finish(site, address)
-    assert site.get(f"{address}/names").status_code == 410
+    assert site.get(f"{address}/1/names").status_code == 410
 
 
 def test_other_languages_are_refused_at_once(site: FlaskClient) -> None:
@@ -72,12 +96,16 @@ def test_the_stand_in_is_like_the_real_one(real: HttpDaemon, site: FlaskClient) 
     report = real.report(job_id)
     assert set(report) == set(REPORT)
     assert set(report["record"]) == set(REPORT["record"])
+    log = real.log(job_id)
+    assert {(e["kind"], *sorted(e)) for e in log} == {(e["kind"], *sorted(e)) for e in LOG}
+    assert real.text(job_id) == TEXT
+    assert real.version() >= API
 
 
 def test_every_section_and_stage_has_words(real: HttpDaemon) -> None:
     import factualreport
 
-    file = Path(factualreport.__file__).parent / "schema" / "result-1.3.json"
+    file = Path(factualreport.__file__).parent / "schema" / "result-1.4.json"
     known = set(json.loads(file.read_text(encoding="utf-8"))["x-sections"])
     assert known - set(wording.SECTIONS) == {"unresolved_events"}  # Shown as "excerpts"
     job_id = real.submit(TEXT, "inline")

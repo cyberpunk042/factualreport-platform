@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}How this report was made · FactualReport{% endblock %}
+{% block main %}
+<h1>How this report was made</h1>
+<p class="lead">This page shows what the program did and recorded. It does not say whether the account is true.</p>
+<p class="screen"><a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to version {{ view.number }}</a></p>
+
+{% if not report and view.job.status == "done" %}<p class="notice">The report itself is no longer kept. Reports are deleted after a while. This is what remains.</p>{% endif %}
+{% if report %}
+{% if trace.events %}
+<section>
+<h2>Which sentence each event comes from</h2>
+<table class="pairs">
+<thead><tr><th scope="col">The report says</th><th scope="col">The account says</th></tr></thead>
+<tbody>{% for item in trace.events %}<tr><td data-label="The report says">{{ item.text }}</td><td data-label="The account says">{{ item.sentence }}</td></tr>
+{% endfor %}</tbody>
+</table>
+{% if report.record.options.details == "separate" %}<p class="small">Names, places and numbers are replaced here too.</p>{% endif %}
+</section>
+{% endif %}
+
+<section>
+<h2>Which words were changed</h2>
+{% if trace.changed %}
+<ul>{% for item in trace.changed %}
+<li><b>{{ item.text }}</b> {% if item.replacement %}became <b>{{ item.replacement }}</b>{% else %}was left out{% endif %}{% if item.sentence %}<span class="why">{{ item.sentence }}</span>{% endif %}</li>
+{% endfor %}</ul>
+{% else %}<p>The program listed none.</p>{% endif %}
+<p>This list can be incomplete: the program does not note every word that it leaves out or adds, such as “allegedly”.{% if view.writer %} <a class="screen" href="{{ url_for('text', reference=view.reference, number=view.number) }}">See your text beside the report</a>{% endif %}</p>
+</section>
+
+{% if trace.remarks %}
+<section>
+<h2>What to be careful with</h2>
+<ul>{% for remark, sentence in trace.remarks %}
+<li>{{ remark }}{% if sentence %}<span class="why">{{ sentence }}</span>{% endif %}</li>
+{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section>
+<h2>What an AI model did</h2>
+{% for note in notes %}<p>{{ note }}</p>{% else %}<p>No AI model wrote on this report. Fixed rules wrote it. A small language model on the same computer told them which words are names, verbs and so on.</p>{% endfor %}
+</section>
+
+{% if trace.rules %}
+<section>
+<h2>Which rules matched</h2>
+<p>These are the program's own notes. That a rule matched does not mean that it changed the report.</p>
+{% for group, rules in trace.rules %}
+<details><summary>{{ group }}: {{ rules | length }}</summary>
+<ul>{% for rule, words in rules %}<li>{{ rule }}{% if words %}: “{{ words }}”{% endif %}</li>
+{% endfor %}</ul></details>
+{% endfor %}
+</section>
+{% endif %}
+{% endif %}
+
+<section>
+<h2>What happened when</h2>
+<ul class="plain">{% for at, what in story %}<li><span class="when">{{ at }}</span> {{ what }}</li>
+{% endfor %}</ul>
+{% if steps %}<details><summary>What the program did, and how long it took</summary>
+<ol>{% for name, took in steps %}<li>{{ name }}: {{ took }}</li>
+{% endfor %}</ol></details>{% endif %}
+</section>
+
+{% if view.versions | length > 1 %}
+<section>
+<h2>All versions</h2>
+<ul class="plain">{% for v in view.versions %}
+<li>{% if v.number == view.number %}<b>Version {{ v.number }}</b>{% else %}<a href="{{ url_for('report', reference=view.reference, number=v.number) }}">Version {{ v.number }}</a>{% endif %}, handed in on {{ v.created_at | moment }}{% if states[v.number] in ("refused", "failed", "cancelled") %}, without a report{% elif states[v.number] != "done" %}, being prepared{% endif %}</li>
+{% endfor %}</ul>
+{% if before and report %}<p><a href="{{ url_for('changes', reference=view.reference, number=view.number) }}">What changed since version {{ before.number }}</a></p>{% endif %}
+</section>
+{% endif %}
+
+{% if report %}
+<section>
+<h2>To check it later</h2>
+<p>The same text, options and program give the same report, as long as no AI model takes part. These fingerprints say which ones they were.</p>
+<dl>
+<dt>Names, places and numbers</dt><dd>{% if report.record.options.details == "separate" %}Replaced by labels{% else %}Kept in the report{% endif %}</dd>
+<dt>Program</dt><dd>{{ report.record.versions.ntnrt }}, <code>{{ report.record.code }}</code></dd>
+<dt>Rules</dt><dd>{{ report.record.rules.profile }}, <code>{{ report.record.rules.fingerprint }}</code></dd>
+<dt>Text, as the program read it</dt><dd><code>{{ report.record.input }}</code></dd>
+<dt>Language model</dt><dd>{{ report.record.versions.language_model }}</dd>
+</dl>
+<p class="screen"><a href="{{ url_for('as_json', reference=view.reference, number=view.number) }}">Download all of this as data (JSON)</a></p>
+</section>
+{% endif %}
+{% endblock %}

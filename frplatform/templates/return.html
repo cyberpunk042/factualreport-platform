@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Come back to a report · FactualReport{% endblock %}
+{% block main %}
+<h1><label for="reference">Come back to a report</label></h1>
+<p class="lead">Paste the address that you kept. The part after “/r/” is enough.</p>
+<form method="post" action="{{ url_for('find') }}">
+<input class="field" id="reference" name="reference" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" required autofocus>
+<p>If the address is lost, we cannot find your report for you: we do not store who wrote which one.</p>
+<button type="submit">Open the report</button>
+</form>
+{% endblock %}

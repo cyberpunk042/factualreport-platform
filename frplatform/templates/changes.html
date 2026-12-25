@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}What changed · FactualReport{% endblock %}
+{% from "_rows.html" import rows %}
+{% block main %}
+{% set left = "Version " ~ before.number %}{% set right = "Version " ~ view.number %}
+<h1>What changed</h1>
+<p class="lead">Version {{ before.number }} of {{ before.created_at | moment }}, and version {{ view.number }} of {{ view.version.created_at | moment }}.</p>
+{% if labels | length > 1 %}<p class="notice">One version has labels instead of names, places and numbers, the other does not. So many lines differ that say the same.</p>
+{% elif true in labels %}<p class="notice">Each version gives its labels anew. “Officer 1” can be somebody else in the other version.</p>{% endif %}
+{% if programs | length > 1 %}<p class="notice">The program was changed between the two versions. Some lines can differ for that reason alone.</p>{% endif %}
+{% if view.writer %}
+<section><h2>Your own text</h2>
+{% if texts is none %}<p>We no longer keep both texts.</p>
+{% elif texts %}{{ rows(texts, left, right) }}<p class="small">Only your own address shows this part.</p>
+{% else %}<p>You did not change it.</p>{% endif %}
+</section>
+{% endif %}
+{% for part in found %}<section><h2>{{ part.title }}</h2>{{ rows(part.changes, left, right) }}</section>
+{% else %}<p>The two reports say the same.</p>{% endfor %}
+{% if same %}<p>No difference in: {{ same | join(", ") }}.</p>{% endif %}
+<p class="screen"><a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to version {{ view.number }}</a> · <a href="{{ url_for('report', reference=view.reference, number=before.number) }}">Version {{ before.number }}</a></p>
+{% endblock %}

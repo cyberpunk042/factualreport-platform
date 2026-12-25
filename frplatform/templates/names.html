@@ -10,5 +10,5 @@
 {% endfor %}</tbody>
 </table>
 {% else %}<p>We found no names, places or numbers in your text.</p>{% endif %}
-<p class="screen"><a href="{{ url_for('names_as_json', reference=reference) }}">Download this list</a> · <a href="{{ url_for('report', reference=reference) }}">Back to the report</a></p>
+<p class="screen"><a href="{{ url_for('names_as_json', reference=view.reference, number=view.number) }}">Download this list</a> · <a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to the report</a></p>
 {% endblock %}

@@ -1,5 +1,14 @@
 <div class="reference">
-<h2>Your reference</h2>
-<p><code>{{ site ~ url_for('report', reference=reference) }}</code></p>
-<p>Keep this address to come back. It is the only way to your report, and anybody who has it can read the report too.</p>
+{% if view.writer %}
+<h2>Your own address</h2>
+<p><code>{{ site ~ url_for('report', reference=view.reference) }}</code></p>
+<p>Keep it to come back. It is the only way to your report. It also opens your own text and the names, and lets you change your text, so give it to nobody.</p>
+<h2>The address for others</h2>
+<p><code>{{ site ~ url_for('report', reference=for_reading(view.reference)) }}</code></p>
+<p>With this one, others can read every version of the report and see how it was made, but not your own text or the list of names. Nothing can be changed with it.</p>
+{% else %}
+<h2>The address of this report</h2>
+<p><code>{{ site ~ url_for('report', reference=view.reference) }}</code></p>
+<p>Anybody who has it can read the report.</p>
+{% endif %}
 </div>

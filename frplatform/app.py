@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, TypeVar
 
 from flask import Flask, Response, abort, g, make_response, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
-from frplatform import wording
+from frplatform import audit, wording
 from frplatform.config import Config
 from frplatform.daemon import ENDED, Daemon, DaemonDown, DaemonError, HttpDaemon
 from frplatform.mail import AddressRefused, MailDown, Mailer, SmtpMailer
-from frplatform.references import References
+from frplatform.references import Opened, References, Version, for_reading
 from frplatform.signin import CODE_SECONDS, SignIn, TooMany, Verdict, clean_address
 
 log = logging.getLogger("frplatform")
@@ -35,12 +38,45 @@ HEADERS = {
 }
 
 
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class View:
+    """What somebody looks at: one version of a report, as its writer or as a reader."""
+
+    reference: str
+    writer: bool
+    version: Version
+    versions: list[Version]
+    job: dict[str, Any]
+
+    @property
+    def number(self) -> int:
+        return self.version.number
+
+    @property
+    def job_id(self) -> str:
+        return self.version.job_id
+
+
+def if_kept(ask: Callable[[str], T], job_id: str) -> T | None:
+    """What the daemon has, or None if it was deleted after a while."""
+    try:
+        return ask(job_id)
+    except DaemonError as e:
+        if e.status == 410:
+            return None
+        raise
+
+
 def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | None = None,
                signin: SignIn | None = None) -> Flask:
     """The web app. Tests may bring parts of their own."""
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=MAX_BYTES, MAX_FORM_MEMORY_SIZE=MAX_BYTES)
-    app.jinja_env.globals["CERTAINTY"] = wording.CERTAINTY
+    app.jinja_env.globals.update(CERTAINTY=wording.CERTAINTY, for_reading=for_reading)
+    app.jinja_env.filters["moment"] = audit.moment
     api: Daemon = daemon or HttpDaemon(config.daemon_url, config.daemon_token)
     references = References(config.data_dir)
     if config.email:
@@ -84,17 +120,33 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             return None
         return request.remote_addr
 
-    def job_of(reference: str) -> tuple[str, dict[str, Any]]:
-        job_id = references.job_id(reference)
-        if job_id is None:
+    def opened(reference: str, writer: bool = False) -> Opened:
+        found = references.open(reference)
+        if found is None or (writer and not found.writer):
             abort(404)
-        return job_id, api.job(job_id)
+        return found
 
-    def finished(reference: str) -> str:
-        job_id, job = job_of(reference)
-        if job["status"] != "done":
+    def look(reference: str, number: int | None, writer: bool = False) -> View:
+        """One version of a report, the newest if none is named."""
+        found = opened(reference, writer)
+        version = found.versions[-1] if number is None else next(
+            (v for v in found.versions if v.number == number), None)
+        if version is None:
             abort(404)
-        return job_id
+        return View(reference, found.writer, version, found.versions, api.job(version.job_id))
+
+    def finished(reference: str, number: int | None, writer: bool = False) -> View:
+        view = look(reference, number, writer)
+        if view.job["status"] != "done":
+            abort(404)
+        return view
+
+    def version_before(view: View) -> Version | None:
+        """The last version before this one that has a report."""
+        for version in reversed(view.versions):
+            if version.number < view.number and api.job(version.job_id)["status"] == "done":
+                return version
+        return None
 
     @app.after_request
     def headers(response: Response) -> Response:
@@ -105,7 +157,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
     @app.get("/")
     def start() -> str:
-        return render_template("start.html", text="", names="keep", problem=None)
+        return render_template("start.html", text="", names="keep", revises="", problem=None)
 
     def written() -> dict[str, str]:
         """What the person wrote. Every page on the way to the report carries it on.
@@ -117,7 +169,10 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         names = request.form.get("names", "keep")
         if names not in NAMES:
             abort(400)
-        return {"text": text, "names": names}
+        revises = request.form.get("revises", "")
+        if revises:
+            opened(revises, writer=True)
+        return {"text": text, "names": names, "revises": revises}
 
     @app.post("/")
     def edit() -> str:
@@ -206,7 +261,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
         def again(problem: str, status: int) -> tuple[str, int]:
             """The form with everything still in it: nobody should have to write this twice."""
-            return render_template("start.html", text=text, names=names, problem=problem), status
+            return render_template("start.html", **form, problem=problem), status
 
         if not text.strip():
             return again("Please write what happened first.", 422)
@@ -218,46 +273,121 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             log.error("The daemon did not take a narrative: %s", e)
             return again("We cannot take your report right now. Nothing was sent, and your text is still "
                          "here. Please try again in a moment.", 503)
-        return redirect(url_for("report", reference=references.add(job_id)), 303)
+        reference = form["revises"]
+        if reference:
+            references.revise(reference, job_id, names)
+        else:
+            reference = references.add(job_id, names)
+        return redirect(url_for("report", reference=reference), 303)
+
+    @app.get("/return")
+    def come_back() -> str:
+        return render_template("return.html")
+
+    @app.post("/return")
+    def find() -> BaseResponse:
+        """Take a reference, or the whole address with it."""
+        typed = request.form.get("reference", "").strip()
+        match = re.search(r"/r/([\w-]{24})(?![\w-])", typed) or re.fullmatch(r"([\w-]{24})", typed)
+        if match is None or references.open(match[1]) is None:
+            abort(404)
+        return redirect(url_for("report", reference=match[1]), 303)
 
     @app.get("/r/<reference>")
-    def report(reference: str) -> str:
-        job_id, job = job_of(reference)
-        if job["status"] not in ENDED:
-            return render_template("waiting.html", reference=reference, progress=wording.progress(job))
-        if job["status"] != "done":
-            return render_template("no_report.html", status=job["status"])
-        data = api.report(job_id)
+    @app.get("/r/<reference>/<int:number>")
+    def report(reference: str, number: int | None = None) -> str:
+        view = look(reference, number)
+        if view.job["status"] not in ENDED:
+            return render_template("waiting.html", view=view, progress=wording.progress(view.job))
+        if view.job["status"] != "done":
+            return render_template("no_report.html", view=view, before=version_before(view))
+        data = api.report(view.job_id)
         return render_template(
-            "report.html", reference=reference, report=data, job=job,
+            "report.html", view=view, report=data, before=version_before(view),
             sections=wording.sections(data), notes=wording.model_notes(data),
-            reworded=wording.reworded(data),
+            reworded=wording.reworded(data), kept=audit.could_be_names(data),
             separate=data["record"]["options"].get("details") == "separate",
         )
 
-    @app.get("/r/<reference>/progress")
-    def progress(reference: str) -> str | tuple[str, int]:
+    @app.get("/r/<reference>/<int:number>/progress")
+    def progress(reference: str, number: int) -> str | tuple[str, int]:
         """The moving part of the waiting page, for its script. 204: time to load the report."""
-        _, job = job_of(reference)
-        if job["status"] in ENDED:
+        view = look(reference, number)
+        if view.job["status"] in ENDED:
             return "", 204
-        return render_template("_progress.html", progress=wording.progress(job))
+        return render_template("_progress.html", progress=wording.progress(view.job))
 
-    @app.get("/r/<reference>/names")
-    def names(reference: str) -> str:
-        return render_template("names.html", reference=reference, key=api.details(finished(reference)))
+    @app.get("/r/<reference>/<int:number>/how")
+    def how(reference: str, number: int) -> str:
+        """The audit view: why the report says what it says."""
+        view = look(reference, number)
+        if view.job["status"] not in ENDED:
+            abort(404)
+        # The log outlives the report
+        data = if_kept(api.report, view.job_id) if view.job["status"] == "done" else None
+        log_ = api.log(view.job_id)
+        return render_template(
+            "how.html", view=view, report=data, trace=audit.trace(data) if data else None,
+            notes=wording.model_notes(data) if data else [], story=audit.story(log_), steps=audit.steps(log_),
+            states={v.number: api.job(v.job_id)["status"] for v in view.versions}, before=version_before(view),
+        )
 
-    @app.get("/r/<reference>/report.txt")
-    def as_text(reference: str) -> Response:
-        return _file(api.report(finished(reference))["text"], "text/plain", "report.txt")
+    @app.get("/r/<reference>/<int:number>/changes")
+    def changes(reference: str, number: int) -> str:
+        """This version beside the one before it."""
+        view = finished(reference, number)
+        before = version_before(view)
+        if before is None:
+            abort(404)
+        old, new = api.report(before.job_id), api.report(view.job_id)
+        texts = None
+        if view.writer:
+            was, now = if_kept(api.text, before.job_id), if_kept(api.text, view.job_id)
+            texts = audit.compare_texts(was, now) if was is not None and now is not None else None
+        found, same = audit.compare_reports(old, new)
+        return render_template(
+            "changes.html", view=view, before=before, texts=texts, found=found, same=same,
+            labels={r["record"]["options"].get("details") == "separate" for r in (old, new)},
+            programs={r["record"]["code"] + r["record"]["rules"]["fingerprint"] for r in (old, new)},
+        )
 
-    @app.get("/r/<reference>/report.json")
-    def as_json(reference: str) -> Response:
-        return _file(_json(api.report(finished(reference))), "application/json", "report.json")
+    @app.get("/r/<reference>/<int:number>/text")
+    def text(reference: str, number: int) -> str:
+        """The writer's own text, and what the report made of it."""
+        view = look(reference, number, writer=True)
+        own = api.text(view.job_id)
+        data = if_kept(api.report, view.job_id) if view.job["status"] == "done" else None
+        beside = audit.beside_the_account(own, data) if data else None
+        return render_template("text.html", view=view, text=own, beside=beside)
 
-    @app.get("/r/<reference>/names.json")
-    def names_as_json(reference: str) -> Response:
-        return _file(_json(api.details(finished(reference))), "application/json", "names.json")
+    @app.get("/r/<reference>/revise")
+    def revise(reference: str) -> str:
+        """The newest text again, to change it. This makes a new version; the old ones stay."""
+        view = look(reference, None, writer=True)
+        text = if_kept(api.text, view.job_id)
+        note = None if text is not None else (
+            "We no longer keep your earlier text. If you have a copy, you can paste it here.")
+        # If the choice is not known, the one that shows less
+        return render_template("start.html", text=text or "", names=view.version.names or "separate",
+                               revises=reference, problem=note)
+
+    @app.get("/r/<reference>/<int:number>/names")
+    def names(reference: str, number: int) -> str:
+        view = finished(reference, number, writer=True)
+        return render_template("names.html", view=view, key=api.details(view.job_id))
+
+    @app.get("/r/<reference>/<int:number>/report.txt")
+    def as_text(reference: str, number: int) -> Response:
+        return _file(api.report(finished(reference, number).job_id)["text"], "text/plain", "report.txt")
+
+    @app.get("/r/<reference>/<int:number>/report.json")
+    def as_json(reference: str, number: int) -> Response:
+        return _file(_json(api.report(finished(reference, number).job_id)), "application/json", "report.json")
+
+    @app.get("/r/<reference>/<int:number>/names.json")
+    def names_as_json(reference: str, number: int) -> Response:
+        view = finished(reference, number, writer=True)
+        return _file(_json(api.details(view.job_id)), "application/json", "names.json")
 
     def problem(status: int, title: str, text: str) -> tuple[str, int]:
         return render_template("problem.html", title=title, text=text), status

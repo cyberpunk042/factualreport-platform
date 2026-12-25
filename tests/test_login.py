@@ -147,6 +147,20 @@ def test_a_reference_needs_no_login(site: Flask, browser: FlaskClient, post: Pos
     assert ME not in page.get_data(as_text=True)
 
 
+def test_a_revision_passes_the_wall_too(site: Flask, browser: FlaskClient, post: Post) -> None:
+    ask(browser)
+    address = enter(browser, post.sent[0][1]).location
+    form = {"text": "He held my arm.", "names": "keep", "revises": address.removeprefix("/r/")}
+    other = new_browser(site)
+    wall = other.post("/reports", data=form)
+    assert "Your email address" in words(wall)
+    assert f'name="revises" value="{form["revises"]}"' in wall.get_data(as_text=True)
+    asked = other.post("/code", data={**form, "email": ME})
+    assert f'name="revises" value="{form["revises"]}"' in asked.get_data(as_text=True)
+    assert other.post("/sign-in", data={**form, "code": post.sent[1][1]}).location == address
+    assert "Version 2 of 2" in words(other.get(address))
+
+
 def test_back_to_the_text(browser: FlaskClient) -> None:
     page = browser.post("/", data={"text": TEXT, "names": "separate"}).get_data(as_text=True)
     assert "\n\nHe grabbed &lt;my&gt; arm." in page and 'value="separate" checked' in page
@@ -296,7 +310,9 @@ def test_only_the_proxy_says_who_asks(config: Config, daemon: StandIn, post: Pos
                     statuses.append(answer.status)
             except urllib.error.HTTPError as e:
                 statuses.append(e.code)
-        server.close()
+        # Not close(): a worker that is still busy would write its wake-up byte into whichever file
+        # got the number of the closed pipe, for example the database
+        server.task_dispatcher.shutdown()
         return statuses
 
     assert codes(config) == [200] * 20 + [429]  # The proxy adds the last address. The first is the visitor's own claim
@@ -370,7 +386,7 @@ def test_the_waiting_page_alone_keeps_no_session(signed_in: FlaskClient, clock: 
     address = submit(signed_in).location
     for _ in range(3):
         clock.time += 10 * 60
-        assert signed_in.get(f"{address}/progress").status_code == 200
+        assert signed_in.get(f"{address}/1/progress").status_code == 200
     assert not is_in(signed_in)
 
 

@@ -1,0 +1,12 @@
+{# Two texts side by side, with the words that differ marked #}
+{% macro rows(changes, left, right) %}
+<table class="pairs">
+<thead><tr><th scope="col">{{ left }}</th><th scope="col">{{ right }}</th></tr></thead>
+<tbody>
+{% for c in changes %}
+{% if c.same %}<tr class="same"><td colspan="2">{{ c.same }} {{ "line is" if c.same == 1 else "lines are" }} the same</td></tr>
+{% else %}<tr><td data-label="{{ left }}">{% for words, other in c.old %}{% if other %}<del>{{ words }}</del>{% else %}{{ words }}{% endif %}{% else %}<span class="small">Not there</span>{% endfor %}</td><td data-label="{{ right }}">{% for words, other in c.new %}{% if other %}<ins>{{ words }}</ins>{% else %}{{ words }}{% endif %}{% else %}<span class="small">No longer there</span>{% endfor %}</td></tr>
+{% endif %}
+{% endfor %}
+</tbody></table>
+{% endmacro %}

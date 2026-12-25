@@ -2,8 +2,11 @@
 {% block title %}No report was made · FactualReport{% endblock %}
 {% block main %}
 <h1>No report was made</h1>
+{% set status = view.job.status %}
 {% if status == "refused" %}<p>We could not make a report from this text. It has to be in English and tell what happened.</p>
 {% elif status == "cancelled" %}<p>The work on this report was stopped before it was finished.</p>
-{% else %}<p>We could not finish your report. That is a fault on our side, not in what you wrote. If it happens again, a shorter text can help.</p>{% endif %}
-<p><a href="{{ url_for('start') }}">Try again</a></p>
+{% else %}<p>We could not finish this report. That is a fault on our side, not in what was written. If it happens again, a shorter text can help.</p>{% endif %}
+{% if before %}<p class="notice">Version {{ before.number }} of the report is still there. <a href="{{ url_for('report', reference=view.reference, number=before.number) }}">Read it</a></p>{% endif %}
+{% if view.writer %}<p><a href="{{ url_for('revise', reference=view.reference) }}">Change the text, or try the same again</a></p>{% endif %}
+<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See what happened</a></p>
 {% endblock %}

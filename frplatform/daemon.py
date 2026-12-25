@@ -9,6 +9,7 @@ import urllib.request
 from typing import Any, Protocol
 from urllib.parse import quote
 
+API = (1, 1)  # The oldest version of the API that will do
 ENDED = ("done", "refused", "failed", "cancelled")
 
 
@@ -33,6 +34,8 @@ class Daemon(Protocol):
     def job(self, job_id: str) -> dict[str, Any]: ...
     def report(self, job_id: str) -> dict[str, Any]: ...
     def details(self, job_id: str) -> dict[str, Any]: ...
+    def text(self, job_id: str) -> str: ...
+    def log(self, job_id: str) -> list[dict[str, Any]]: ...
 
 
 class HttpDaemon:
@@ -60,6 +63,19 @@ class HttpDaemon:
     def details(self, job_id: str) -> dict[str, Any]:
         """Who and what the labels stand for."""
         return self._call(f"/jobs/{quote(job_id, safe='')}/details")
+
+    def text(self, job_id: str) -> str:
+        """The narrative as it was handed in, names included."""
+        return str(self._call(f"/jobs/{quote(job_id, safe='')}/text")["text"])
+
+    def log(self, job_id: str) -> list[dict[str, Any]]:
+        """What happened to a job, in order."""
+        return list(self._call(f"/jobs/{quote(job_id, safe='')}/events")["events"])
+
+    def version(self) -> tuple[int, int]:
+        """The version of the API that the daemon speaks."""
+        major, minor = str(self._call("/health")["api_version"]).split(".")
+        return int(major), int(minor)
 
     def _call(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
         request = urllib.request.Request(  # noqa: S310 - config.py allows http and https only

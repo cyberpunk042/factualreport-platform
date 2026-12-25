@@ -6,8 +6,8 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 
 ## What works
 
-Bits P1 and P2 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
-come back with a reference. Names can be replaced by labels, with a separate list of who they are. All of it works without
+Bits P1 to P3 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
+come back with a reference. See why the report says what it says, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. All of it works without
 JavaScript.
 
 Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it
@@ -20,8 +20,8 @@ browser ── this app ──HTTP /api/v1── fr web ── queue ── fr s
            (this repo)               └────────── NTNRT repository ─────────┘
 ```
 
-The app knows the daemon only by its [API](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/factualexec/schema/api-1.0.json).
-Accounts, reports and names are stored by the daemon. The app stores which reference belongs to which job, as a fingerprint, and for about a day the addresses that signed in.
+The app knows the daemon only by its [API](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/factualexec/schema/api-1.1.json).
+Accounts, reports and names are stored by the daemon. The app stores which reference opens which report and its versions, as a fingerprint, and for about a day the addresses that signed in.
 
 ## Run it
 
@@ -98,5 +98,7 @@ says whether the two still fit.
 
 ## Good to know
 
+- **A report has two addresses.** The writer's opens everything, their own text and the names included. The other is for
+  sharing: it shows the report and how it was made, and changes nothing.
 - The address of a report is the key to it. The app writes no access log, and a proxy in front of it must not either.
-- The daemon deletes nothing by itself. `fr gc` deletes old reports and accounts.
+- The daemon deletes nothing by itself. `fr gc` deletes old reports and accounts. What happened when stays visible.

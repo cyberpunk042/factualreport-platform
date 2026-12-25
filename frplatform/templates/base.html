@@ -10,6 +10,7 @@
 </head>
 <body>
 <header class="top"><a href="{{ url_for('start') }}">FactualReport</a>
+<a class="back" href="{{ url_for('come_back') }}">Come back to a report</a>
 {% if address %}<form method="post" action="{{ url_for('sign_out') }}"><span>{{ address }}</span> <button type="submit" class="plain">Sign out</button></form>{% endif %}
 </header>
 <main>{% block main %}{% endblock %}</main>

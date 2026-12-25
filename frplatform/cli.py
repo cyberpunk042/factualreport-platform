@@ -14,6 +14,7 @@ import waitress
 
 from frplatform.app import create_app
 from frplatform.config import Config, ConfigError, load
+from frplatform.daemon import API, DaemonDown, DaemonError, HttpDaemon
 from frplatform.signin import SignIn
 
 
@@ -28,11 +29,24 @@ def main() -> int:
     except ConfigError as e:
         print(f"frplatform: {e}", file=sys.stderr)
         return 2
+    _look_for_the_daemon(config)
     if config.email:
         threading.Thread(target=_purge_hourly, args=(config,), daemon=True).start()
     # waitress writes no access log. Keep it so: the address of a report is the key to it
     waitress.serve(create_app(config), host=config.host, port=config.port, ident=None, **_proxy(config))
     return 0
+
+
+def _look_for_the_daemon(config: Config) -> None:
+    """Say at once what would otherwise show only when somebody needs it. The app starts all the same."""
+    log = logging.getLogger("frplatform")
+    try:
+        version = HttpDaemon(config.daemon_url, config.daemon_token).version()
+    except (DaemonDown, DaemonError, ValueError) as e:
+        log.warning("The daemon does not answer yet: %s", e)
+        return
+    if version[0] != API[0] or version < API:
+        log.error("The daemon speaks version %d.%d of the API. This app needs %d.%d", *version, *API)
 
 
 def _proxy(config: Config) -> dict[str, Any]:

@@ -24,14 +24,28 @@ PROGRESS: dict[str, Any] = {
     "stage_name": None, "elapsed_ms": None, "remaining_ms": None, "percent": None,
 }
 REPORT: dict[str, Any] = {
-    "format_version": "1.3", "status": "success", "text": "THE TEXT", "diagnostics": [], "metadata": {},
-    "sections": [{"id": "observed_events", "title": "OBSERVED EVENTS", "items": [{"text": "He grabbed Reporter."}]}],
+    "format_version": "1.4", "status": "success", "text": "THE TEXT", "diagnostics": [], "metadata": {},
+    "sections": [{"id": "observed_events", "title": "OBSERVED EVENTS",
+                  "items": [{"text": "He grabbed Reporter.", "sentence": "He brutally grabbed me."}]}],
     "record": {
-        "request_id": "r", "made_at": "2026-12-25T10:00:00+00:00", "versions": {"ntnrt": "0.6.0"}, "code": "sha256:c",
+        "request_id": "r", "made_at": "2026-12-25T10:00:00+00:00",
+        "versions": {"ntnrt": "0.7.0", "language_model": "en 3.8"},
+        "code": "sha256:c",
         "rules": {"profile": "law_enforcement", "fingerprint": "sha256:r"}, "options": {"details": "inline"},
         "input": "sha256:i", "steps": ["normalize"], "writing_models": [],
     },
 }
+
+
+LOG: list[dict[str, Any]] = [
+    {"at": "2026-12-25T10:00:00+00:00", "kind": "submitted"},
+    {"at": "2026-12-25T10:00:01+00:00", "kind": "status", "status": "running"},
+    {"at": "2026-12-25T10:00:03+00:00", "kind": "stage", "stage": "normalize", "index": 1,
+     "total": 2, "elapsed_ms": 2000},
+    {"at": "2026-12-25T10:00:03+00:00", "kind": "stage", "stage": "package", "index": 2,
+     "total": 2, "elapsed_ms": 2050},
+    {"at": "2026-12-25T10:00:03+00:00", "kind": "status", "status": "done"},
+]
 
 
 class StandIn:
@@ -43,6 +57,10 @@ class StandIn:
         self.data: dict[str, Any] = json.loads(json.dumps(REPORT))
         self.sent: list[tuple[str, str]] = []
         self.problem: DaemonDown | DaemonError | None = None
+        self.events = list(LOG)
+        self.report_gone = False
+        self.kept = True  # Whether the narratives are still there
+        self.jobs: dict[str, tuple[str, dict[str, Any]]] = {}  # A job of its own, if a test needs several
 
     def _maybe_fail(self) -> None:
         if self.problem:
@@ -51,15 +69,26 @@ class StandIn:
     def submit(self, text: str, details: str) -> str:
         self._maybe_fail()
         self.sent.append((text, details))
-        return "job_secret"
+        return "job_secret" if len(self.sent) == 1 else f"job_secret{len(self.sent)}"
 
     def job(self, job_id: str) -> dict[str, Any]:
         self._maybe_fail()
-        return {"job_id": job_id, "status": self.status, "created_at": "", "finished_at": None,
+        return {"job_id": job_id, "status": self.jobs.get(job_id, (self.status,))[0], "created_at": "",
+                "finished_at": None,
                 "progress": self.progress}
 
     def report(self, job_id: str) -> dict[str, Any]:
-        return self.data
+        if self.report_gone:
+            raise DaemonError(410, "gone", "The report was deleted")
+        return self.jobs[job_id][1] if job_id in self.jobs else self.data
+
+    def text(self, job_id: str) -> str:
+        if not self.kept:
+            raise DaemonError(410, "gone", "The narrative was not kept")
+        return self.sent[int(job_id.removeprefix("job_secret") or 1) - 1][0]
+
+    def log(self, job_id: str) -> list[dict[str, Any]]:
+        return self.events
 
     def details(self, job_id: str) -> dict[str, Any]:
         raise DaemonError(410, "gone", "No details were kept")
