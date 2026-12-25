@@ -3,12 +3,24 @@
 {% block main %}
 <h1>What the labels stand for</h1>
 <p class="notice">Keep this list apart from the report, and share it with more care. Together they name everybody.</p>
-{% if key.details %}
+{% macro table(rows, first) %}
 <table>
-<thead><tr><th scope="col">Label</th><th scope="col">In your words</th></tr></thead>
-<tbody>{% for detail in key.details %}<tr><th scope="row">{{ detail.label }}{% if detail.of %} <span class="small">({{ detail.of }})</span>{% endif %}</th><td>{{ detail.said | join(" · ") }}</td></tr>
+<thead><tr><th scope="col">{{ first }}</th><th scope="col">In your words</th></tr></thead>
+<tbody>{% for d in rows %}<tr><th scope="row">{% if first == "Label" %}{{ d.label }}{% if d.what %}<span class="why">{{ d.what }}{% if d.of %}, belongs to {{ d.of }}{% endif %}</span>{% endif %}{% else %}{{ d.what }}{% endif %}</th><td>{{ d.said | join(" · ") }}</td></tr>
 {% endfor %}</tbody>
 </table>
+{% endmacro %}
+{% if replaced %}{{ table(replaced, "Label") }}
 {% else %}<p>We found no names, places or numbers in your text.</p>{% endif %}
+{% if stayed %}
+<h2>These stay in the report</h2>
+<p>They have no label there. Together they can still show who is meant. If that matters, change your text.</p>
+{{ table(stayed, "What it is") }}
+{% endif %}
+{% if left_out %}
+<h2>These were left out of the report</h2>
+<p>Names in them could be missed, because the program reads English only.</p>
+{{ table(left_out, "What it is") }}
+{% endif %}
 <p class="screen"><a href="{{ url_for('names_as_json', reference=view.reference, number=view.number) }}">Download this list</a> · <a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to the report</a></p>
 {% endblock %}

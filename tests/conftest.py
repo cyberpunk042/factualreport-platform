@@ -59,6 +59,7 @@ class StandIn:
         self.problem: DaemonDown | DaemonError | None = None
         self.events = list(LOG)
         self.report_gone = False
+        self.key: dict[str, Any] | None = None  # Who the labels are
         self.kept = True  # Whether the narratives are still there
         self.jobs: dict[str, tuple[str, dict[str, Any]]] = {}  # A job of its own, if a test needs several
 
@@ -91,7 +92,9 @@ class StandIn:
         return self.events
 
     def details(self, job_id: str) -> dict[str, Any]:
-        raise DaemonError(410, "gone", "No details were kept")
+        if self.key is None:
+            raise DaemonError(410, "gone", "No details were kept")
+        return self.key
 
 
 @pytest.fixture()

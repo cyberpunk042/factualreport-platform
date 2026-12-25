@@ -135,6 +135,55 @@ reader's view, and also if the new one fails. Two versions are compared part by 
 - After `fr gc`, the old texts and reports are gone. The log and the dates stay.
 - It finds no lost address: nobody knows which address wrote which report.
 
+## 0.4 Trust polish, as built (P5)
+
+### What real reports showed
+
+The 27 blind narratives were read through the pages once more, each with names and with labels.
+
+- **Labels do not cover everything, and the pages did not say so.** Dates, vehicles and how people look stay in the report
+  ("tall blond", "a 2016 blue Honda Civic"). The Engine's list of details names them all the same: 113 of 370 entries. The list
+  looked as if they were gone. Now the start page, the report and the list each say what stays.
+- **"Please check" showed bare words.** "hostile" helps nobody without its sentence. Now each sentence stands there once, with the
+  words that counted underlined.
+- **The text file was not the report on the page.** It was the Engine's print for the command line, which cuts sentences and uses
+  its own terms. Now it has the words of the page. The Engine's print is still in the JSON file, as `text`.
+
+After the change, all 2,102 entries of these 54 reports are on the page and in the text file, none of them cut.
+
+### Acknowledgment
+
+`FactualReport.md` §6 is said on the start page before the first text is sent. By sending it, the person accepts it. There is no
+box to tick and no dialog. After that it is folded away until the browser closes. **It is not remembered longer on purpose:** a
+lasting cookie would tell others who use the same device that somebody wrote a report here. Nothing about it is stored with the
+report.
+
+### Gaps
+
+A report starts with "Before you rely on it": how many sentences could not be listed as events, how many state something that
+cannot be verified, and links to both. A report without such entries does not get called complete. What the program misses without
+noticing is said at the end of every report.
+
+### Print and files
+
+Paper and file carry the version, the time, the same warnings, and the program that made them. The app never puts the address on
+them, because whoever has the writer's can change the report. **A browser can: with "Headers and footers" on, it prints the page's
+address at the edge.** A page cannot turn that off, so it warns next to the word "print". File names tell versions apart and say nothing about the content.
+
+### Review against §4.5
+
+| Must not be | Holds? |
+|---|---|
+| A chatbot | Yes. One text field, no replies, no persona |
+| A moderation queue | Yes. No verb approves or rejects. "Please check" says that it "says nothing about who is right" |
+| A social surface | Yes. No list of reports exists, not even for the writer |
+| A black box | Partly. Rules, AI model, versions and changes are shown (§0.3). **The Engine does not note every word it leaves out**, and only events name their source sentence |
+| Dark-patterned | Yes. No measuring of visitors, no reminders, no question on leaving. A button copies the address |
+
+Accessibility was checked with axe-core on ten pages, light and dark, with no violation, and no page is wider than a screen of 320
+pixels. A program finds only part of the barriers. **No person who uses a screen reader has tried it, and no writer or caseworker
+has read a report on it yet.** §7 asks for that, and it is still open.
+
 ## 1. Humility first — what this doc is and is not
 
 This is a design draft written by one agent in one sitting, for a product whose

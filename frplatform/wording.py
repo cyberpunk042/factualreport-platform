@@ -6,6 +6,7 @@ than the Engine does: a section it does not know keeps the Engine's title.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,8 +40,8 @@ SECTIONS: dict[str, tuple[str, str]] = {
     "timeline": ("In the order it was told", "Order of the account, not always the order of events."),
     "questions": ("Questions that remain open", ""),
     "please_check": ("Please check these words",
-                     "The writer states these as fact, and we cannot verify them. They are listed so that "
-                     "nobody repeats them as fact by mistake. This is no judgment of anybody."),
+                     "In these sentences the writer states something as fact that we cannot verify. They are listed "
+                     "so that nobody repeats it as fact by mistake. This says nothing about who is right."),
     "excerpts": ("What we could not list as an event",
                  "We found no clear event in these sentences. They may still hold one, so please read them."),
     "not_analyzed": ("Sentences in another language", "We did not work on these. They are word for word."),
@@ -64,12 +65,47 @@ STAGES: dict[str, str] = {
                     "Writing the report"),
 }
 
+# Why a sentence is not listed as an event: the Engine's note -> a heading
+GAPS = {
+    "NTNRT saw no event in it": "We saw no event in these",
+    "NTNRT did not recognize who did what": "We did not recognize who did what",
+    "NTNRT was not sure enough to list its event": "We were not sure enough of the event",
+    "contains an accusation or a judgment": "These accuse or judge, so we do not list them as events",
+    "does not say who is meant": "These do not say who is meant",
+    "not a full sentence": "These are not full sentences",
+    "has no verb": "These have no verb",
+}
+
+# Kinds of details that stay in a report with labels, as people call them. The Engine lists them all the same
+STAYS = {"date": "Date or time", "description": "How somebody looks", "vehicle": "Vehicle"}
+KINDS = {"person": "Person", "place": "Place", "organization": "Organization", "number": "Number",
+         "sentence": "Sentence in another language", **STAYS}
+
 CERTAINTY = {
     "uncertain": "the writer is not sure", "believed": "the writer believes this",
     "reported": "the writer was told this", "possible": "the writer calls this possible",
     "intended": "wanted or tried, not said to have happened", "denied": "the writer says this did not happen",
     "asked": "asked, not stated", "unclear": "unclear in the account",
 }
+
+
+@dataclass(frozen=True)
+class Line:
+    """One entry, as the page and the text file show it."""
+
+    text: str
+    lead: str = ""  # When, or who speaks
+    why: tuple[str, ...] = ()
+    marked: tuple[str, ...] = ()  # The words that the entry is about
+
+    @property
+    def parts(self) -> list[tuple[str, bool]]:
+        """The text in pieces, and whether each is marked."""
+        if not self.marked:
+            return [(self.text, False)]
+        words = "|".join(re.escape(w) for w in sorted(self.marked, key=len, reverse=True))
+        pieces = re.split(rf"(?<!\w)({words})(?!\w)", self.text)
+        return [(piece, i % 2 == 1) for i, piece in enumerate(pieces) if piece]
 
 
 @dataclass(frozen=True)
@@ -80,6 +116,19 @@ class Section:
     title: str
     note: str
     items: list[dict[str, Any]]
+
+    @property
+    def groups(self) -> list[tuple[str, list[Line]]]:
+        """The entries, under a heading of their own where one reason holds for several."""
+        if self.id == "please_check":
+            return [("", _claims(self.items))]
+        if self.id != "excerpts":
+            return [("", [_line(self.id, item) for item in self.items])]
+        found: dict[str, list[Line]] = {}
+        for item in self.items:
+            why = item.get("engine_note") or ""
+            found.setdefault(GAPS.get(why, (item["note"] or "").capitalize()), []).append(Line(item["text"]))
+        return list(found.items())
 
 
 def sections(report: dict[str, Any]) -> list[Section]:
@@ -97,13 +146,81 @@ def sections(report: dict[str, Any]) -> list[Section]:
 def _readable(section: str, item: dict[str, Any]) -> dict[str, Any]:
     """The item, with a note that a person can read."""
     note = item.get("note")
-    if note == "no_speaker_attribution":
+    if note in ("no_speaker_attribution", "no_speaker_identified"):
         note = "the account does not say who said this"
     elif note and section == "reservations":
         note = f"because of the word “{note}”"
     elif note:  # The Engine calls itself by its name, which means nothing here
-        note = note.replace("NTNRT", "we")
-    return {**item, "note": note}
+        note = note.replace("NTNRT was", "we were").replace("NTNRT", "we")
+        note = re.sub(r'speaker given only as "(.+)"', r"the account only says “\1”", note)
+    return {**item, "note": note, "engine_note": item.get("note")}
+
+
+def _line(section: str, item: dict[str, Any]) -> Line:
+    when, speaker = item.get("when"), item.get("speaker")
+    lead = [when] if when and when not in item["text"] else []
+    text = item["text"]
+    if item.get("replacement"):
+        text += f" → {item['replacement']}"
+    elif section == "original_wording":
+        text += " (left out)"
+    why = [item["note"]] if item.get("note") else []
+    if section in ("quotes", "quotes_unresolved"):
+        text = f"“{text}”"
+        why = [f"in the account: “{item['note']}”"] if section == "quotes" and item.get("note") else why
+    if item.get("certainty") and section not in ("denials", "reported_claims"):
+        why.append(CERTAINTY.get(item["certainty"], item["certainty"]))
+    return Line(text, " ".join([*lead, *([f"{speaker}:"] if speaker else [])]), tuple(why))
+
+
+def _claims(items: list[dict[str, Any]]) -> list[Line]:
+    """The sentences to check, each once, with the words that counted."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        found.setdefault(item.get("sentence") or item["text"], []).append(item)
+    kinds = {"accusation or judgment": "can accuse or judge",
+             "motive or state of mind": "says what somebody wanted or felt"}
+    return [
+        Line(sentence, "", tuple(f"“{i['text']}” {kinds[i['note']]}" if i.get("note") in kinds
+                                 else f"“{i['text']}”" + (f": {i['note']}" if i.get("note") else "") for i in about),
+             tuple(i["text"] for i in about))
+        for sentence, about in found.items()
+    ]
+
+
+def caution(made: list[Section]) -> list[tuple[str, str]]:
+    """What a reader should know before relying on the report: a section, and what is in it."""
+    by_id = {s.id: s for s in made}
+    told = []
+    for id, one, many in (
+        ("excerpts", "1 sentence could not be listed as an event", "{} sentences could not be listed as events"),
+        ("please_check", "1 sentence states something that we cannot verify",
+         "{} sentences state something that we cannot verify"),
+        ("unclear_events", "1 event leaves open who or what is meant", "{} events leave open who or what is meant"),
+        ("not_analyzed", "1 sentence is in another language, and we did not work on it",
+         "{} sentences are in another language, and we did not work on them"),
+    ):
+        if id in by_id:
+            n = sum(len(lines) for _, lines in by_id[id].groups)
+            told.append((id, one if n == 1 else many.format(n)))
+    return told
+
+
+def labels(details: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """What was replaced by a label, what stays in the report as it is, and what was left out of it."""
+    def named(d: dict[str, Any]) -> dict[str, Any]:
+        what = d.get("title") or d.get("type")
+        kind = KINDS.get(d["kind"], d["kind"].capitalize())
+        if what and d["kind"] not in STAYS and what != d["kind"]:
+            kind = f"{kind} ({what})"
+        # "Person" under "Person 1" says nothing
+        return {**d, "what": "" if d["kind"] not in STAYS and d["label"].startswith(f"{kind} ") else kind}
+
+    made: dict[str, list[dict[str, Any]]] = {"replaced": [], "stayed": [], "left_out": []}
+    for d in details:
+        group = "stayed" if d["kind"] in STAYS else "left_out" if d["kind"] == "sentence" else "replaced"
+        made[group].append(named(d))
+    return made
 
 
 def model_notes(report: dict[str, Any]) -> list[str]:
@@ -134,6 +251,10 @@ def progress(job: dict[str, Any]) -> dict[str, Any]:
         line = "Your report is next." if not ahead else (
             f"{ahead} report{'s are' if ahead > 1 else ' is'} ahead of yours.")
         return {"line": line, "step": None, "total": None, "left": _about(p["wait_ms"])}
+    if p["stage_total"] and p["stage_index"] == p["stage_total"]:
+        # The rules are done, but the job is not. The daemon does not tell more, so neither does this
+        return {"line": "Finishing the report. If an AI model is asked to look at the wording, that happens now "
+                        "and can take minutes.", "step": None, "total": None, "left": None}
     return {
         "line": STAGES.get(p["stage_name"] or "", "Preparing your report"),
         "step": p["stage_index"], "total": p["stage_total"], "left": _about(p["remaining_ms"]),

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your report · FactualReport{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
 {% block main %}
 <article>
 <h1>Report</h1>
@@ -8,15 +9,22 @@
 {% if view.number < view.versions[-1].number %}<b>There is a newer one.</b> <a href="{{ url_for('report', reference=view.reference) }}">Go to the newest</a>{% endif %}
 {% if before %}<a href="{{ url_for('changes', reference=view.reference, number=view.number) }}">See what changed since version {{ before.number }}</a>{% endif %}</p>
 {% endif %}
-<p class="small">Made on {{ report.record.made_at[:10] }}. It restates one person's account. Nothing in it has been verified. “Reporter” is the person who wrote the account.</p>
+<p class="small">{% if view.versions | length > 1 %}<span class="print">Version {{ view.number }} of {{ view.versions | length }}. </span>{% endif %}Made on {{ report.record.made_at | moment }}. {{ ABOUT }}</p>
 {% if separate %}
-<p class="notice">Names, places and numbers were replaced by labels. Some can be missed, so read the report before you share it.
+<p class="notice">{{ LABELS }}
 {% if kept %}<b>These words stayed, but could be names: {{ kept }}.</b>{% endif %}
 {% if view.writer %}<a class="screen" href="{{ url_for('names', reference=view.reference, number=view.number) }}">See what the labels stand for</a>{% endif %}</p>
 {% endif %}
 {% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
-{% if reworded or not sections %}
-<pre class="text">{{ report.text }}</pre>
+{% if caution %}
+<nav class="caution" aria-labelledby="caution">
+<h2 id="caution">Before you rely on it</h2>
+<ul>{% for id, words in caution %}<li>{% if whole %}{{ words }}{% else %}<a href="#{{ id }}">{{ words }}</a>{% endif %}</li>
+{% endfor %}</ul>
+</nav>
+{% endif %}
+{% if whole is not none %}
+<pre class="text">{{ whole }}</pre>
 {% else %}
 {% for section in sections %}
 <section id="{{ section.id }}">
@@ -25,25 +33,21 @@
 {% if section.id == "narrative" %}
 {% for item in section["items"] %}<p class="account">{{ item.text }}</p>{% endfor %}
 {% else %}
+{% for heading, lines in section.groups %}
+{% if heading %}<h3>{{ heading }}</h3>{% endif %}
 <ul>
-{% for item in section["items"] %}
-<li>
-{%- if item.when and item.when not in item.text %}<span class="when">{{ item.when }}</span> {% endif -%}
-{%- if item.speaker %}<span class="when">{{ item.speaker }}:</span> {% endif -%}
-{{ item.text }}
-{%- if item.replacement %} → {{ item.replacement }}{% elif section.id == "original_wording" %} (left out){% endif %}
-{%- if item.note %}<span class="why">{{ item.note }}</span>{% endif %}
-{%- if item.certainty and section.id not in ("denials", "reported_claims") %}<span class="why">{{ CERTAINTY.get(item.certainty, item.certainty) }}</span>{% endif %}
-</li>
+{% for line in lines %}
+<li>{% if line.lead %}<span class="when">{{ line.lead }}</span> {% endif %}{% for words, marked in line.parts %}{% if marked %}<b class="word">{{ words }}</b>{% else %}{{ words }}{% endif %}{% endfor %}{% for why in line.why %}<span class="why">{{ why }}</span>{% endfor %}</li>
 {% endfor %}
 </ul>
+{% endfor %}
 {% endif %}
 </section>
 {% endfor %}
 {% endif %}
 <section class="limits">
-<h2>What this report can miss</h2>
-<p>If one sentence tells of several acts, some may be missing above. Accusations can pass without being listed. {% if view.writer %}Please compare the report with <a class="screen" href="{{ url_for('text', reference=view.reference, number=view.number) }}">what you wrote</a><span class="print">what you wrote</span>.{% endif %}</p>
+<p>{{ LIMITS }}{% if view.writer %} <span class="screen">Please compare the report with <a href="{{ url_for('text', reference=view.reference, number=view.number) }}">what you wrote</a>.</span>{% endif %}</p>
+<p class="print small">FactualReport, program {{ report.record.versions.ntnrt }}, {{ report.record.code }}</p>
 </section>
 </article>
 <section class="screen">
@@ -54,7 +58,8 @@
 <p><a href="{{ url_for('revise', reference=view.reference) }}">Change your text</a>. You get a new version, and this one stays.</p>
 {% endif %}
 <h2>Save it</h2>
-<p>Print this page, or download it as <a href="{{ url_for('as_text', reference=view.reference, number=view.number) }}">text</a> or <a href="{{ url_for('as_json', reference=view.reference, number=view.number) }}">data (JSON)</a>.</p>
+<p>Print this page with your browser, or download it as <a href="{{ url_for('as_text', reference=view.reference, number=view.number) }}">text</a> or as <a href="{{ url_for('as_json', reference=view.reference, number=view.number) }}">data for other programs (JSON)</a>. The files do not hold the address of the report.</p>
+<p><b>Before you print:</b> turn off “Headers and footers” in the print window. Otherwise your browser can print the address of this page at the edge{% if view.writer %}, and yours lets others change the report{% endif %}.</p>
 {% include "_reference.html" %}
 </section>
 {% endblock %}

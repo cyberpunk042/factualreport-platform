@@ -130,11 +130,13 @@ def test_the_wall_is_at_submitting_not_at_the_door(browser: FlaskClient, daemon:
 
 def test_the_cookies(browser: FlaskClient, post: Post) -> None:
     challenge = ask(browser).headers["Set-Cookie"]
-    session = enter(browser, post.sent[0][1]).headers.getlist("Set-Cookie")[0]
+    told, session, dropped = enter(browser, post.sent[0][1]).headers.getlist("Set-Cookie")
     assert challenge.startswith("__Host-challenge=") and session.startswith("__Host-session=")
-    for cookie in (challenge, session):
+    assert told.startswith("__Host-told=1;") and dropped.startswith("__Host-challenge=;")
+    for cookie in (challenge, session, told):
         assert all(part in cookie for part in ("Secure", "HttpOnly", "SameSite=Strict", "Path=/"))
-    assert "Max-Age" not in session and "Expires" not in session  # It ends with the browser
+    for cookie in (session, told):
+        assert "Max-Age" not in cookie and "Expires" not in cookie  # It ends with the browser
 
 
 def test_a_reference_needs_no_login(site: Flask, browser: FlaskClient, post: Post) -> None:

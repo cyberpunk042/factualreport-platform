@@ -45,7 +45,10 @@ def test_from_account_to_report(site: FlaskClient) -> None:
         assert name not in site.get(f"{address}/1/report.json").get_data(as_text=True)
         assert name not in words(site.get(f"{address}/1/how"))
         assert name in words(site.get(f"{address}/1/names"))
-    assert "NEUTRALIZED REPORT" in site.get(f"{address}/1/report.txt").get_data(as_text=True)
+    file = site.get(f"{address}/1/report.txt").get_data(as_text=True)
+    assert "WHAT HAPPENED" in file and "Officer 1" in file
+    for name in ("Hanson", "4821", "Elm Street", "NTNRT", "CAMERA"):
+        assert name not in file
 
 
 def test_the_audit_and_a_revision(site: FlaskClient) -> None:
@@ -100,6 +103,12 @@ def test_the_stand_in_is_like_the_real_one(real: HttpDaemon, site: FlaskClient) 
     assert {(e["kind"], *sorted(e)) for e in log} == {(e["kind"], *sorted(e)) for e in LOG}
     assert real.text(job_id) == TEXT
     assert real.version() >= API
+
+
+def test_the_reasons_for_a_gap_have_words() -> None:
+    from ntnrt.render.structured_v2 import _NOT_RECOGNIZED, _WHY_NO_EVENT
+
+    assert {_NOT_RECOGNIZED, *_WHY_NO_EVENT.values()} == set(wording.GAPS)
 
 
 def test_every_section_and_stage_has_words(real: HttpDaemon) -> None:

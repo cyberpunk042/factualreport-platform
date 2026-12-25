@@ -6,7 +6,7 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 
 ## What works
 
-Bits P1 to P3 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
+Bits P1 to P3 and P5 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
 come back with a reference. See why the report says what it says, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. All of it works without
 JavaScript.
 
@@ -100,5 +100,6 @@ says whether the two still fit.
 
 - **A report has two addresses.** The writer's opens everything, their own text and the names included. The other is for
   sharing: it shows the report and how it was made, and changes nothing.
+- **Labels do not hide everything.** Dates, vehicles and how people look stay in the report, and names can be missed.
 - The address of a report is the key to it. The app writes no access log, and a proxy in front of it must not either.
 - The daemon deletes nothing by itself. `fr gc` deletes old reports and accounts. What happened when stays visible.

@@ -12,7 +12,7 @@ from typing import Any, TypeVar
 from flask import Flask, Response, abort, g, make_response, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response as BaseResponse
 
-from frplatform import audit, wording
+from frplatform import audit, plain, wording
 from frplatform.config import Config
 from frplatform.daemon import ENDED, Daemon, DaemonDown, DaemonError, HttpDaemon
 from frplatform.mail import AddressRefused, MailDown, Mailer, SmtpMailer
@@ -37,6 +37,14 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
+
+# Said on the page, on paper and in the text file
+ABOUT = ("It restates one person's account. Nothing in it has been verified. “Reporter” is the person who wrote the "
+         "account. “Allegedly” means that the writer says so. It expresses neither doubt nor confirmation.")
+LABELS = ("Names, places and numbers were replaced by labels. Dates, vehicles and how people look were not, and "
+          "can still show who is meant. Names can also be missed. Read the report before you share it.")
+LIMITS = ("What this report can miss: if one sentence tells of several acts, some may be missing. Accusations can pass "
+          "without being listed. A sentence can stand under several headings, or under a wrong one.")
 
 T = TypeVar("T")
 
@@ -75,7 +83,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     """The web app. Tests may bring parts of their own."""
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=MAX_BYTES, MAX_FORM_MEMORY_SIZE=MAX_BYTES)
-    app.jinja_env.globals.update(CERTAINTY=wording.CERTAINTY, for_reading=for_reading)
+    app.jinja_env.globals.update(for_reading=for_reading)
     app.jinja_env.filters["moment"] = audit.moment
     api: Daemon = daemon or HttpDaemon(config.daemon_url, config.daemon_token)
     references = References(config.data_dir)
@@ -87,6 +95,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     # The __Host- prefix keeps other sites on the same domain from planting a cookie here
     prefix = "__Host-" if config.behind_proxy else ""
     session_cookie, challenge_cookie = f"{prefix}session", f"{prefix}challenge"
+    told_cookie = f"{prefix}told"  # "What to expect" was read and accepted. Gone when the browser closes
 
     def set_cookie(response: BaseResponse, name: str, value: str, seconds: int | None = None) -> None:
         response.set_cookie(name, value, max_age=seconds, path="/", secure=config.behind_proxy, httponly=True,
@@ -97,7 +106,8 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
     @app.context_processor
     def shared() -> dict[str, Any]:
-        return {"login": signin is not None, "address": g.get("address"), "site": config.url or request.host_url[:-1]}
+        return {"login": signin is not None, "address": g.get("address"), "told": told_cookie in request.cookies,
+                "site": config.url or request.host_url[:-1]}
 
     @app.before_request
     def only_from_our_own_pages() -> None:
@@ -278,7 +288,9 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             references.revise(reference, job_id, names)
         else:
             reference = references.add(job_id, names)
-        return redirect(url_for("report", reference=reference), 303)
+        response = redirect(url_for("report", reference=reference), 303)
+        set_cookie(response, told_cookie, "1")
+        return response
 
     @app.get("/return")
     def come_back() -> str:
@@ -301,13 +313,18 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             return render_template("waiting.html", view=view, progress=wording.progress(view.job))
         if view.job["status"] != "done":
             return render_template("no_report.html", view=view, before=version_before(view))
+        return render_template("report.html", view=view, before=version_before(view), **shown(view))
+
+    def shown(view: View) -> dict[str, Any]:
+        """A report as people read it: on the page, on paper and as a text file."""
         data = api.report(view.job_id)
-        return render_template(
-            "report.html", view=view, report=data, before=version_before(view),
-            sections=wording.sections(data), notes=wording.model_notes(data),
-            reworded=wording.reworded(data), kept=audit.could_be_names(data),
-            separate=data["record"]["options"].get("details") == "separate",
-        )
+        made = wording.sections(data)
+        return {
+            "report": data, "sections": made, "caution": wording.caution(made), "notes": wording.model_notes(data),
+            "whole": data["text"] if wording.reworded(data) or not made else None,
+            "kept": audit.could_be_names(data), "LIMITS": LIMITS, "LABELS": LABELS, "ABOUT": ABOUT,
+            "separate": data["record"]["options"].get("details") == "separate",
+        }
 
     @app.get("/r/<reference>/<int:number>/progress")
     def progress(reference: str, number: int) -> str | tuple[str, int]:
@@ -374,20 +391,33 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     @app.get("/r/<reference>/<int:number>/names")
     def names(reference: str, number: int) -> str:
         view = finished(reference, number, writer=True)
-        return render_template("names.html", view=view, key=api.details(view.job_id))
+        return render_template("names.html", view=view, **wording.labels(api.details(view.job_id)["details"]))
 
     @app.get("/r/<reference>/<int:number>/report.txt")
     def as_text(reference: str, number: int) -> Response:
-        return _file(api.report(finished(reference, number).job_id)["text"], "text/plain", "report.txt")
+        view = finished(reference, number)
+        it = shown(view)
+        record = it["report"]["record"]
+        version = f"Version {view.number} of {len(view.versions)}. " if len(view.versions) > 1 else ""
+        return _file(plain.text(
+            facts=[f"{version}Made on {audit.moment(record['made_at'])}.", ABOUT],
+            notices=[*([LABELS] if it["separate"] else []),
+                     *([f"These words stayed, but could be names: {it['kept']}."] if it["kept"] else []), *it["notes"]],
+            cautions=[words for _, words in it["caution"]], sections=it["sections"], limits=LIMITS, body=it["whole"],
+            made_with=f"FactualReport, program {record['versions']['ntnrt']}, {record['code']}",
+        ), "text/plain", _name(view, record, "report", "txt"))
 
     @app.get("/r/<reference>/<int:number>/report.json")
     def as_json(reference: str, number: int) -> Response:
-        return _file(_json(api.report(finished(reference, number).job_id)), "application/json", "report.json")
+        view = finished(reference, number)
+        data = api.report(view.job_id)
+        return _file(_json(data), "application/json", _name(view, data["record"], "report", "json"))
 
     @app.get("/r/<reference>/<int:number>/names.json")
     def names_as_json(reference: str, number: int) -> Response:
         view = finished(reference, number, writer=True)
-        return _file(_json(api.details(view.job_id)), "application/json", "names.json")
+        record = api.report(view.job_id)["record"]
+        return _file(_json(api.details(view.job_id)), "application/json", _name(view, record, "names", "json"))
 
     def problem(status: int, title: str, text: str) -> tuple[str, int]:
         return render_template("problem.html", title=title, text=text), status
@@ -425,6 +455,11 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
 def _json(data: dict[str, Any]) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def _name(view: View, record: dict[str, Any], what: str, ending: str) -> str:
+    """A name that tells one saved file from another, and nothing about what is in it."""
+    return f"{what}-{record['made_at'][:10]}-version-{view.number}.{ending}"
 
 
 def _file(content: str, kind: str, name: str) -> Response:
