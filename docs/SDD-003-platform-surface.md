@@ -119,7 +119,7 @@ the run.
 
 - **A rule that matched is not a change.** The Engine notes "Mark an accusation as alleged: 'lied'" also where the report still
   says "lied". The page says so, and lists changes only from the Engine's own list of them.
-- **That list has gaps.** The Engine drops "clearly" and adds "allegedly" without listing it. The page says this too. The writer
+- **That list had gaps** until §0.5. The Engine drops "clearly" and adds "allegedly" without listing it. The page says this too. The writer
   gets the one complete view: their own text beside the account in the report, with every difference marked.
 - **The sentence behind a line is known for events only**, not yet for every other part of the report.
 
@@ -177,12 +177,23 @@ address at the edge.** A page cannot turn that off, so it warns next to the word
 | A chatbot | Yes. One text field, no replies, no persona |
 | A moderation queue | Yes. No verb approves or rejects. "Please check" says that it "says nothing about who is right" |
 | A social surface | Yes. No list of reports exists, not even for the writer |
-| A black box | Partly. Rules, AI model, versions and changes are shown (§0.3). **The Engine does not note every word it leaves out**, and only events name their source sentence |
+| A black box | Partly. Rules, AI model, versions and every changed word are shown (§0.3, §0.5). Only events name their source sentence |
 | Dark-patterned | Yes. No measuring of visitors, no reminders, no question on leaving. A button copies the address |
 
 Accessibility was checked with axe-core on ten pages, light and dark, with no violation, and no page is wider than a screen of 320
 pixels. A program finds only part of the barriers. **No person who uses a screen reader has tried it, and no writer or caseworker
 has read a report on it yet.** §7 asks for that, and it is still open.
+
+## 0.5 Every changed word, as built
+
+Since release 0.8.0 the Engine lists every place where the account in the report has other words than the writer (`changes`, result
+format 1.5). It finds them by comparing the two texts, so no rule can change a word unnoticed. "How this report was made" shows that
+list, sentence by sentence: what was left out, what was added, and what became what.
+
+- **It covers the account, not the whole report.** The other parts tell single events in their own words. The page says so.
+- **It covers the rules, not an AI model.** If a model rewrote the report afterwards, the page says that its changes are not listed.
+- **Older reports keep the old list**, and the sentence that it can be incomplete.
+- The report's own part "Words we replaced or left out" shows only some of them, and now says so.
 
 ## 1. Humility first — what this doc is and is not
 

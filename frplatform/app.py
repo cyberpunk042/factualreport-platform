@@ -345,7 +345,8 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         log_ = api.log(view.job_id)
         return render_template(
             "how.html", view=view, report=data, trace=audit.trace(data) if data else None,
-            notes=wording.model_notes(data) if data else [], story=audit.story(log_), steps=audit.steps(log_),
+            notes=wording.model_notes(data) if data else [], reworded=wording.reworded(data) if data else False,
+            story=audit.story(log_), steps=audit.steps(log_),
             states={v.number: api.job(v.job_id)["status"] for v in view.versions}, before=version_before(view),
         )
 

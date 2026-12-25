@@ -22,11 +22,12 @@
 <section>
 <h2>Which words were changed</h2>
 {% if trace.changed %}
-<ul>{% for item in trace.changed %}
-<li><b>{{ item.text }}</b> {% if item.replacement %}became <b>{{ item.replacement }}</b>{% else %}was left out{% endif %}{% if item.sentence %}<span class="why">{{ item.sentence }}</span>{% endif %}</li>
+<ul>{% for sentence, changes in trace.changed %}
+<li>{% for item in changes %}<b>{{ item.text or item.replacement }}</b> {% if not item.replacement %}was left out{% elif not item.text %}was added{% else %}became <b>{{ item.replacement }}</b>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% if sentence %}<span class="why">{{ sentence }}</span>{% endif %}</li>
 {% endfor %}</ul>
+{% elif trace.all_changes %}<p>None. The account in the report has the same words as the text.</p>
 {% else %}<p>The program listed none.</p>{% endif %}
-<p>This list can be incomplete: the program does not note every word that it leaves out or adds, such as “allegedly”.{% if view.writer %} <a class="screen" href="{{ url_for('text', reference=view.reference, number=view.number) }}">See your text beside the report</a>{% endif %}</p>
+<p>{% if trace.all_changes %}This list has every word that the rules changed, added or left out in the account. Changes to capitals and punctuation are not listed.{% if reworded %} It does not show what the AI model changed after that.{% endif %}{% if report.record.options.details == "separate" %} The labels are not listed either.{% endif %} The other parts of the report tell single events in their own words.{% else %}This list can be incomplete: the version of the program that made this report did not note every word that it left out or added, such as “allegedly”.{% endif %}{% if view.writer %} <a class="screen" href="{{ url_for('text', reference=view.reference, number=view.number) }}">See your text beside the report</a>{% endif %}</p>
 </section>
 
 {% if trace.remarks %}

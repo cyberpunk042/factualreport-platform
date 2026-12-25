@@ -44,7 +44,9 @@ class Trace:
     """What the report itself tells about how it was made."""
 
     events: list[dict[str, Any]] = field(default_factory=list)
-    changed: list[dict[str, Any]] = field(default_factory=list)
+    # Sentence by sentence. In reports from before Engine format 1.5, only some of them
+    changed: list[tuple[str, list[dict[str, Any]]]] = field(default_factory=list)
+    all_changes: bool = False
     remarks: list[tuple[str, str]] = field(default_factory=list)
     rules: list[tuple[str, list[tuple[str, str]]]] = field(default_factory=list)
 
@@ -54,7 +56,8 @@ def trace(report: dict[str, Any]) -> Trace:
     items = {s["id"]: s["items"] for s in report["sections"]}
     made = Trace(
         events=[i for id in ("observed_events", "unclear_events") for i in items.get(id, []) if i.get("sentence")],
-        changed=items.get("original_wording", []),
+        changed=_by_sentence(items.get("original_wording", []) if report.get("changes") is None else report["changes"]),
+        all_changes=report.get("changes") is not None,
     )
     matched: dict[str, Counter[tuple[str, str]]] = {}
     for d in report["diagnostics"]:
@@ -81,6 +84,14 @@ def trace(report: dict[str, Any]) -> Trace:
         for group in order if group in matched
     ]
     return made
+
+
+def _by_sentence(changes: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """A sentence with three changed words is one entry, not three. The order stays."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for change in changes:
+        found.setdefault(change.get("sentence") or "", []).append(change)
+    return list(found.items())
 
 
 def _in_quotes(message: str) -> str:

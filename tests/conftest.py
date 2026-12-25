@@ -24,12 +24,13 @@ PROGRESS: dict[str, Any] = {
     "stage_name": None, "elapsed_ms": None, "remaining_ms": None, "percent": None,
 }
 REPORT: dict[str, Any] = {
-    "format_version": "1.4", "status": "success", "text": "THE TEXT", "diagnostics": [], "metadata": {},
+    "format_version": "1.5", "status": "success", "text": "THE TEXT", "diagnostics": [], "metadata": {},
+    "changes": [{"text": "brutally", "replacement": "", "sentence": "He brutally grabbed me."}],
     "sections": [{"id": "observed_events", "title": "OBSERVED EVENTS",
                   "items": [{"text": "He grabbed Reporter.", "sentence": "He brutally grabbed me."}]}],
     "record": {
         "request_id": "r", "made_at": "2026-12-25T10:00:00+00:00",
-        "versions": {"ntnrt": "0.7.0", "language_model": "en 3.8"},
+        "versions": {"ntnrt": "0.8.0", "language_model": "en 3.8"},
         "code": "sha256:c",
         "rules": {"profile": "law_enforcement", "fingerprint": "sha256:r"}, "options": {"details": "inline"},
         "input": "sha256:i", "steps": ["normalize"], "writing_models": [],

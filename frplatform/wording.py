@@ -45,7 +45,8 @@ SECTIONS: dict[str, tuple[str, str]] = {
     "excerpts": ("What we could not list as an event",
                  "We found no clear event in these sentences. They may still hold one, so please read them."),
     "not_analyzed": ("Sentences in another language", "We did not work on these. They are word for word."),
-    "original_wording": ("Words we replaced or left out", "So that you can see what changed."),
+    "original_wording": ("Words we replaced or left out",
+                         "So that you can see what changed. These are not all changed words."),
     "narrative": ("The whole account in neutral words", "Written automatically. Compare it with what you wrote."),
 }
 

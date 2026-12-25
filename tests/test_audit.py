@@ -189,8 +189,9 @@ def diagnostic(code: str, message: str, level: str = "info") -> dict[str, str]:
 def test_the_audit_view(client: FlaskClient, daemon: StandIn) -> None:
     daemon.data = report(
         observed_events=[{"text": "He grabbed Reporter.", "sentence": "He brutally grabbed me."}],
-        original_wording=[{"text": "stole", "replacement": "took", "sentence": "He stole it."}, {"text": "damn"}],
     )
+    daemon.data["changes"] = [{"text": "stole", "replacement": "took", "sentence": "He stole it."},
+                              {"text": "damn", "replacement": "", "sentence": "A damn mess."}]
     daemon.data["diagnostics"] = [
         diagnostic("POLICY_STRIP", "Strip certainty adverbs: 'completely'"),
         diagnostic("POLICY_STRIP", "Strip certainty adverbs: 'completely'"),
@@ -208,6 +209,45 @@ def test_the_audit_view(client: FlaskClient, daemon: StandIn) -> None:
                  "does not mean that it changed the report", "No AI model wrote on this report",
                  "25 December 2026, 10:00:00 UTC The text was handed in", "Reading what happened: 2.0 seconds"):
         assert said in page, said
+
+
+def test_every_changed_word_by_sentence(client: FlaskClient, daemon: StandIn) -> None:
+    daemon.data = report(original_wording=[{"text": "damn"}])
+    daemon.data["changes"] = [
+        {"text": "clearly", "replacement": "", "sentence": "He clearly <stole> it."},
+        {"text": "<stole>", "replacement": "took", "sentence": "He clearly <stole> it."},
+        {"text": "", "replacement": "described as", "sentence": "He is a liar."},
+    ]
+    address = send(client).location + "/1/how"
+    html = client.get(address).get_data(as_text=True)
+    page = words(client.get(address))
+    assert "clearly was left out, <stole> became took He clearly <stole> it." in page
+    assert "described as was added He is a liar." in page
+    assert "&lt;stole&gt;" in html and "<stole>" not in html
+    assert "every word that the rules changed" in page and "can be incomplete" not in page
+    assert "damn" not in page  # The old, shorter list
+    assert "AI model changed after that" not in page and "The labels are not listed" not in page
+
+
+def test_the_list_says_what_it_does_not_cover(client: FlaskClient, daemon: StandIn) -> None:
+    daemon.data["changes"] = []
+    daemon.data["record"]["options"]["details"] = "separate"
+    daemon.data["record"]["writing_models"] = [
+        {"step": "ai_review", "provider": "ollama", "model": "m", "outcome": "applied", "on_this_computer": True}]
+    page = words(client.get(send(client).location + "/1/how"))
+    assert "has the same words as the text" in page
+    assert "does not show what the AI model changed after that" in page and "The labels are not listed" in page
+
+
+@pytest.mark.parametrize("listed", [False, True])
+def test_an_older_report_does_not_claim_to_list_every_change(
+    client: FlaskClient, daemon: StandIn, listed: bool
+) -> None:
+    daemon.data = report(original_wording=[{"text": "damn"}]) | {"changes": None}
+    if not listed:  # Before format 1.5 there was no such list at all
+        del daemon.data["changes"]
+    page = words(client.get(send(client).location + "/1/how"))
+    assert "damn was left out" in page and "can be incomplete" in page
 
 
 def test_the_log_after_an_interruption() -> None:

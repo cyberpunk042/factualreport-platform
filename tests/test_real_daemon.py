@@ -17,7 +17,10 @@ from frplatform.references import for_reading
 from tests.conftest import LOG, PROGRESS, REPORT
 from tests.test_pages import send, words
 
-TEXT = "Officer Greg Hanson, badge number 4821, grabbed me on Elm Street on Monday. I did not resist. He is a liar."
+TEXT = (
+    "Officer Greg Hanson, badge number 4821, grabbed me on Elm Street on Monday. "
+    "I did not resist. He is a liar. He clearly saw me."
+)
 
 
 @pytest.fixture()
@@ -56,6 +59,8 @@ def test_the_audit_and_a_revision(site: FlaskClient) -> None:
     finish(site, address)
     how = words(site.get(f"{address}/1/how"))
     assert "Officer 1, [Badge 1], grabbed me on Place 1 on Monday." in how or "grabbed me on Place 1" in how
+    assert "described as was added He is a liar." in how and "clearly was left out He clearly saw me." in how
+    assert "every word that the rules changed" in how
     assert "The text was handed in" in how and "The report was ready" in how
     assert "NTNRT" not in how
     form = site.get(f"{address}/revise").get_data(as_text=True)
