@@ -56,7 +56,9 @@ def open_page(browser: Browser, site: str, problems: list[str], width: int = 130
 
     page.context.route(lambda url: not url.startswith(site), outside)
     page.on("pageerror", lambda e: problems.append(str(e)))
-    page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+    # Firefox complains when a page is left before its fonts are there: 2152398850 is "aborted"
+    page.on("console", lambda m: problems.append(m.text) if m.type == "error" and not (
+        "downloadable font" in m.text and "status=2152398850" in m.text) else None)
     return page
 
 
@@ -130,6 +132,8 @@ def test_on_a_phone_the_sentence_opens_under_the_line(browser: Browser, site: st
     expect(page.locator("#observed_events-1 .here")).to_be_visible()
     expect(page.locator("#observed_events-1 .here")).to_contain_text("the heating completely went out")
     page.goto("/example?show=account")
+    expect(page.locator(".tabs [aria-current]")).to_be_in_viewport(ratio=1)
+    page.evaluate("document.fonts.ready")
     expect(page.locator(".tabs [aria-current]")).to_be_in_viewport(ratio=1)
     page.locator(".said").nth(3).click()
     expect(page.locator(".account .here")).to_contain_text("I called him")

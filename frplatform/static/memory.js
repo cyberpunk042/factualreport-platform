@@ -35,7 +35,9 @@ function button(words, kind, press) {
 
 // The views of a report can be wider than a phone: show the one that is open
 const tab = document.querySelector(".tabs [aria-current]");
-if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 16;
+const intoSight = () => { if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft - 16; };
+intoSight();
+document.fonts?.ready.then(intoSight); // Our own font is wider than the one that stands in for it
 
 // -- Leave quickly. No page of ours stays behind the new one's back button
 document.getElementById("leave")?.addEventListener("click", (event) => {
