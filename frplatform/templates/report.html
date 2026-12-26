@@ -37,7 +37,7 @@
 {% if heading %}<h3>{{ heading }}</h3>{% endif %}
 <ul>
 {% for line in lines %}
-<li>{% if line.lead %}<span class="when">{{ line.lead }}</span> {% endif %}{% for words, marked in line.parts %}{% if marked %}<b class="word">{{ words }}</b>{% else %}{{ words }}{% endif %}{% endfor %}{% for why in line.why %}<span class="why">{{ why }}</span>{% endfor %}</li>
+<li>{% if line.lead %}<span class="when">{{ line.lead }}</span> {% endif %}{% for words, marked in line.parts %}{% if marked %}<b class="word">{{ words }}</b>{% else %}{{ words }}{% endif %}{% endfor %}{% for why in line.why %}<span class="why">{{ why }}</span>{% endfor %}{% if line.said_in %}<span class="why screen">From sentence{% if line.said_in | length > 1 %}s{% endif %} {% for n in line.said_in %}<a href="{{ url_for('how', reference=view.reference, number=view.number, _anchor='s%d' % n) }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</li>
 {% endfor %}
 </ul>
 {% endfor %}
@@ -52,7 +52,7 @@
 </article>
 <section class="screen">
 <h2>Why does it say this?</h2>
-<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See how this report was made</a>: which sentence each event comes from, which words were changed, and what the program was unsure of.</p>
+<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See how this report was made</a>: which sentence each {{ "line" if report.sentences else "event" }} comes from, which words were changed, and what the program was unsure of.</p>
 {% if view.writer %}
 <h2>Is something wrong?</h2>
 <p><a href="{{ url_for('revise', reference=view.reference) }}">Change your text</a>. You get a new version, and this one stays.</p>

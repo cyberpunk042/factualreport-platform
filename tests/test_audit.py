@@ -211,6 +211,53 @@ def test_the_audit_view(client: FlaskClient, daemon: StandIn) -> None:
         assert said in page, said
 
 
+def test_every_line_leads_to_its_sentences(client: FlaskClient, daemon: StandIn) -> None:
+    said = ["Greg <b>Marsh</b> brutally grabbed me.", "I did not hit him.", "Marsh is corrupt and vile.", "Bye."]
+    daemon.data = report(
+        parties=[{"text": "Reporter", "said_in": None}, {"text": "Greg <b>Marsh</b>", "said_in": [1, 3]}],
+        observed_events=[{"text": "Marsh grabbed Reporter.", "sentence": said[0], "said_in": [1]}],
+        denials=[{"text": said[1].rstrip("."), "said_in": [2]}],
+        please_check=[{"text": w, "note": "accusation or judgment", "sentence": said[2], "said_in": [3]}
+                      for w in ("corrupt", "vile")],
+        excerpts=[{"text": said[2], "note": "contains an accusation or a judgment", "said_in": [3]}],
+        unresolved_events=[{"text": said[2], "note": "x", "said_in": [3]}],
+        narrative=[{"text": "The whole account."}],
+    ) | {"sentences": said}
+    address = send(client).location
+    html = client.get(address).get_data(as_text=True)
+    link = f'<a href="{address}/1/how#s'
+    assert f'From sentences {link}1">1</a>, {link}3">3</a>' in html
+    assert html.count("From sentence") == 5  # Not for the Reporter and the whole account
+    assert "which sentence each line comes from" in html
+    how = client.get(f"{address}/1/how")
+    page = words(how).partition("what the report made of it")[2]
+    assert "me. People : Greg <b>Marsh</b> What happened : Marsh grabbed Reporter. I did not hit him. " \
+        "What the writer says did not happen Marsh is corrupt" in page
+    assert page.count("Please check these words") == page.count("What we could not list as an event") == 1
+    assert "Bye. Only in the account as a whole." in page
+    for number in range(1, 5):
+        assert how.get_data(as_text=True).count(f'<li id="s{number}">') == 1
+    assert "<b>Marsh" not in html + how.get_data(as_text=True)
+    assert "Which sentence each event comes from" not in words(how)
+
+
+def test_an_older_report_does_not_point_to_sentences(client: FlaskClient, daemon: StandIn) -> None:
+    address = send(client).location
+    assert "From sentence" not in words(client.get(address))
+    assert "which sentence each event comes from" in words(client.get(address))
+    how = words(client.get(f"{address}/1/how"))
+    assert "Which sentence each event comes from" in how and "Every sentence" not in how
+
+
+def test_other_numbers_are_no_change_in_the_report() -> None:
+    old, new = (report(denials=[{"text": "I did not hit him.", "said_in": [n]}]) for n in (2, 5))
+    assert audit.compare_reports(old, new) == ([], ["What the writer says did not happen"])
+
+
+def test_the_writer_knows_that_others_can_read_the_sentences(client: FlaskClient) -> None:
+    assert "The report quotes your sentences word for word" in words(client.get(send(client).location))
+
+
 def test_every_changed_word_by_sentence(client: FlaskClient, daemon: StandIn) -> None:
     daemon.data = report(original_wording=[{"text": "damn"}])
     daemon.data["changes"] = [

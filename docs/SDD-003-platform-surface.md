@@ -102,13 +102,17 @@ then replace it. So each report has two.
 |---|---|---|
 | Every version of the report, and how it was made | yes | yes |
 | Comparison of the reports | yes | yes |
-| The writer's own text, and its comparison | yes | no |
+| The text as it was handed in, and its comparison | yes | no, but see below |
 | The list behind the labels | yes | no |
 | A new version | yes, after signing in | no |
 
 The reader's is computed from the writer's by SHA-256, so there is no way back from it. Only its fingerprint is stored. Reports
 from before P3 get theirs when their writer next opens them. The old address stays the writer's: **whoever was given it before
 P3 can still open everything.**
+
+**The report quotes the account.** It holds every sentence in the writer's words, some as the source of an event and the others as
+they are: all 3,863 sentences of 354 reports were there. So the reader can put the account together, with labels if the writer
+chose them. Until §0.7 the page said "but not your own text", which promised too much. Now it says that the sentences are quoted.
 
 Without labels, the report itself holds the names, so the reader sees them there. That is the writer's choice on the first page.
 
@@ -122,7 +126,7 @@ the run.
   says "lied". The page says so, and lists changes only from the Engine's own list of them.
 - **That list had gaps** until §0.5. The Engine drops "clearly" and adds "allegedly" without listing it. The page says this too. The writer
   gets the one complete view: their own text beside the account in the report, with every difference marked.
-- **The sentence behind a line is known for events only**, not yet for every other part of the report.
+- **The sentence behind a line was known for events only** until §0.7.
 
 ### Versions
 
@@ -178,7 +182,7 @@ address at the edge.** A page cannot turn that off, so it warns next to the word
 | A chatbot | Yes. One text field, no replies, no persona |
 | A moderation queue | Yes. No verb approves or rejects. "Please check" says that it "says nothing about who is right" |
 | A social surface | Yes. No list of reports exists, not even for the writer |
-| A black box | Partly. Rules, AI model, versions and every changed word are shown (§0.3, §0.5). Only events name their source sentence |
+| A black box | Partly. Rules, AI model, versions and every changed word are shown (§0.3, §0.5). Since §0.7 every line names its sentences |
 | Dark-patterned | Yes. No measuring of visitors, no reminders, no question on leaving. A button copies the address |
 
 Accessibility was checked with axe-core on ten pages, light and dark, with no violation, and no page is wider than a screen of 320
@@ -230,6 +234,23 @@ daemon and keeps no number of its own, so the page cannot promise something else
 days, the writer's page says around which day. **It is off by default**, so that no update deletes anything.
 
 `fr serve` does the deleting, and `fr web` answers the app. Both must use the same settings file.
+
+## 0.7 The source of every line, as built
+
+A reader has to be able to compare a line with what the writer said. Until now only events carried their sentence. The operator
+chose this as the third step (2026-12-26: "Start source of lines").
+
+- **Each line of the report says "From sentence 3"**, with a link to that sentence. Lines that are told several times, and people,
+  can have more than one.
+- **"How this report was made" lists every sentence of the account in order**, with the lines that come from it. So one can also
+  see the other direction: what became of a sentence.
+- **The Engine records the source where it makes the line** (`said_in` and `sentences`, result format 1.6). Nothing here is
+  matched afterwards by comparing texts.
+- **A person comes from the sentences that name them.** A "he" is left out, because whom it means is the program's reading. The
+  Reporter has no source, since almost every sentence would be one. The account as a whole has none either.
+- **The numbers are on the screen only.** On paper and in the text file there is no list that they could point to. The page "How
+  this report was made" can be printed as well, and says every line in full.
+- **Older reports stay as they are**: they show the sentence for events only. This needs the first Engine release after 0.9.0.
 
 ## 1. Humility first — what this doc is and is not
 

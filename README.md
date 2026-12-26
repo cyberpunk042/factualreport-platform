@@ -7,7 +7,7 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 ## What works
 
 Bits P1 to P3 and P5 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
-come back with a reference. See why the report says what it says, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. The writer can close the address that was shared, and delete everything. All of it works without
+come back with a reference. See why the report says what it says and which sentence each line comes from, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. The writer can close the address that was shared, and delete everything. All of it works without
 JavaScript.
 
 Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it

@@ -58,6 +58,10 @@ del { background: light-dark(#f3dfd6, #4a3228); text-decoration: line-through; }
 ins { background: light-dark(#dcead9, #2b4230); font-weight: 600; }
 .pairs td, .pairs th { width: 50%; }
 .same td { color: var(--soft); font-size: .9375rem; }
+li:target { background: var(--panel); outline: .4rem solid var(--panel); border-radius: 3px; }
+.sentences > li { margin: 1rem 0; overflow-wrap: anywhere; scroll-margin-top: 1rem; }
+.sentences ul { list-style: none; padding: 0; margin: .2rem 0 0; color: var(--soft); font-size: .9375rem; }
+.part { font-weight: 600; }
 ul.plain { list-style: none; padding: 0; }
 .back { margin-left: auto; font-size: .9375rem; }
 .top a.back { font-weight: 400; }

@@ -98,6 +98,7 @@ class Line:
     lead: str = ""  # When, or who speaks
     why: tuple[str, ...] = ()
     marked: tuple[str, ...] = ()  # The words that the entry is about
+    said_in: tuple[int, ...] = ()  # The sentences of the account that it comes from
 
     @property
     def parts(self) -> list[tuple[str, bool]]:
@@ -128,7 +129,8 @@ class Section:
         found: dict[str, list[Line]] = {}
         for item in self.items:
             why = item.get("engine_note") or ""
-            found.setdefault(GAPS.get(why, (item["note"] or "").capitalize()), []).append(Line(item["text"]))
+            heading = GAPS.get(why, (item["note"] or "").capitalize())
+            found.setdefault(heading, []).append(Line(item["text"], said_in=_said_in(item)))
         return list(found.items())
 
 
@@ -171,7 +173,12 @@ def _line(section: str, item: dict[str, Any]) -> Line:
         why = [f"in the account: “{item['note']}”"] if section == "quotes" and item.get("note") else why
     if item.get("certainty") and section not in ("denials", "reported_claims"):
         why.append(CERTAINTY.get(item["certainty"], item["certainty"]))
-    return Line(text, " ".join([*lead, *([f"{speaker}:"] if speaker else [])]), tuple(why))
+    return Line(text, " ".join([*lead, *([f"{speaker}:"] if speaker else [])]), tuple(why), said_in=_said_in(item))
+
+
+def _said_in(*items: dict[str, Any]) -> tuple[int, ...]:
+    """Empty in reports from before Engine format 1.6."""
+    return tuple(sorted({n for item in items for n in item.get("said_in") or []}))
 
 
 def _claims(items: list[dict[str, Any]]) -> list[Line]:
@@ -184,7 +191,7 @@ def _claims(items: list[dict[str, Any]]) -> list[Line]:
     return [
         Line(sentence, "", tuple(f"“{i['text']}” {kinds[i['note']]}" if i.get("note") in kinds
                                  else f"“{i['text']}”" + (f": {i['note']}" if i.get("note") else "") for i in about),
-             tuple(i["text"] for i in about))
+             tuple(i["text"] for i in about), _said_in(*about))
         for sentence, about in found.items()
     ]
 

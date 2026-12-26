@@ -7,7 +7,8 @@
 
 {% if not report and view.job.status == "done" %}<p class="notice">The report itself is no longer kept. Reports are deleted after a while. This is what remains.</p>{% endif %}
 {% if report %}
-{% if trace.events %}
+{% if trace.sentences %}<p class="screen"><a href="#sentences">Go to every sentence of the account, and what the report made of it</a></p>
+{% elif trace.events %}
 <section>
 <h2>Which sentence each event comes from</h2>
 <table class="pairs">
@@ -73,6 +74,19 @@
 <li>{% if v.number == view.number %}<b>Version {{ v.number }}</b>{% else %}<a href="{{ url_for('report', reference=view.reference, number=v.number) }}">Version {{ v.number }}</a>{% endif %}, handed in on {{ v.created_at | moment }}{% if states[v.number] in ("refused", "failed", "cancelled") %}, without a report{% elif states[v.number] != "done" %}, being prepared{% endif %}</li>
 {% endfor %}</ul>
 {% if before and report %}<p><a href="{{ url_for('changes', reference=view.reference, number=view.number) }}">What changed since version {{ before.number }}</a></p>{% endif %}
+</section>
+{% endif %}
+
+{% if report and trace.sentences %}
+<section id="sentences">
+<h2>Every sentence, and what the report made of it</h2>
+<p>These are the sentences of the account, as the writer put them{% if report.record.options.details == "separate" %}, with labels for names, places and numbers{% endif %}. Below each stand the parts of the report that use it, and the line itself if it has other words.</p>
+<p>A person stands only where the account names them. Whom a “he” or “she” means is something that the program works out, and it can be wrong.{% if reworded %} An AI model rewrote the report afterwards. These are the lines before that.{% endif %}</p>
+<ol class="sentences">{% for s in trace.sentences %}
+<li id="s{{ s.number }}">{{ s.text }}
+{% if s.lines %}<ul>{% for part, line in s.lines %}<li><span class="part">{{ part }}</span>{% if line %}: {{ line }}{% endif %}</li>
+{% endfor %}</ul>{% else %}<span class="why">Only in the account as a whole.</span>{% endif %}</li>
+{% endfor %}</ol>
 </section>
 {% endif %}
 

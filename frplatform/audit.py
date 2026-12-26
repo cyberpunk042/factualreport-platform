@@ -40,10 +40,21 @@ RULE_GROUPS = {
 
 
 @dataclass
+class Sentence:
+    """One sentence of the account, and what the report made of it: the part, and the line if it says it otherwise."""
+
+    number: int
+    text: str
+    lines: list[tuple[str, str]] = field(default_factory=list)
+
+
+@dataclass
 class Trace:
     """What the report itself tells about how it was made."""
 
     events: list[dict[str, Any]] = field(default_factory=list)
+    # Every sentence. Empty in reports from before Engine format 1.6, which knew them for events only
+    sentences: list[Sentence] = field(default_factory=list)
     # Sentence by sentence. In reports from before Engine format 1.5, only some of them
     changed: list[tuple[str, list[dict[str, Any]]]] = field(default_factory=list)
     all_changes: bool = False
@@ -58,6 +69,7 @@ def trace(report: dict[str, Any]) -> Trace:
         events=[i for id in ("observed_events", "unclear_events") for i in items.get(id, []) if i.get("sentence")],
         changed=_by_sentence(items.get("original_wording", []) if report.get("changes") is None else report["changes"]),
         all_changes=report.get("changes") is not None,
+        sentences=_sources(report),
     )
     matched: dict[str, Counter[tuple[str, str]]] = {}
     for d in report["diagnostics"]:
@@ -84,6 +96,20 @@ def trace(report: dict[str, Any]) -> Trace:
         for group in order if group in matched
     ]
     return made
+
+
+def _sources(report: dict[str, Any]) -> list[Sentence]:
+    """Which lines come from each sentence."""
+    found = [Sentence(n, text) for n, text in enumerate(report.get("sentences") or [], 1)]
+    for section in sections(report):
+        for _, lines in section.groups:
+            for line in lines:
+                said = f"{line.lead} {line.text}".strip()
+                for sentence in (found[n - 1] for n in line.said_in):
+                    entry = section.title, "" if said.rstrip(".") == sentence.text.rstrip(".") else said
+                    if entry not in sentence.lines:
+                        sentence.lines.append(entry)
+    return found
 
 
 def _by_sentence(changes: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
