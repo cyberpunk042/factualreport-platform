@@ -188,7 +188,7 @@ def diagnostic(code: str, message: str, level: str = "info") -> dict[str, str]:
 
 def test_the_audit_view(client: FlaskClient, daemon: StandIn) -> None:
     daemon.data = report(
-        observed_events=[{"text": "He grabbed Reporter.", "sentence": "He brutally grabbed me."}],
+        observed_events=[{"text": "He grabbed Reporter.", "sentence": "He brutally grabbed me.", "said_in": [1]}],
     )
     daemon.data["changes"] = [{"text": "stole", "replacement": "took", "sentence": "He stole it."},
                               {"text": "damn", "replacement": "", "sentence": "A damn mess."}]
@@ -202,7 +202,8 @@ def test_the_audit_view(client: FlaskClient, daemon: StandIn) -> None:
         diagnostic("SOMETHING_NEW", "Never heard of", "warning"),
     ]
     page = words(client.get(send(client).location + "/1/how"))
-    for said in ("He grabbed Reporter. He brutally grabbed me.", "stole became took He stole it.", "damn was left out",
+    for said in ("He brutally grabbed me. What happened : He grabbed Reporter.", "stole became took He stole it.",
+                 "damn was left out",
                  "Strip certainty adverbs: “completely (2 times)”", "A new kind: “x”", "Never heard of",
                  "Words of law. They are the writer's claim, not a finding It was theft.",
                  "could not tell who did it: 6", "Physical act: “grabbed”",
@@ -242,11 +243,13 @@ def test_every_line_leads_to_its_sentences(client: FlaskClient, daemon: StandIn)
 
 
 def test_an_older_report_does_not_point_to_sentences(client: FlaskClient, daemon: StandIn) -> None:
+    del daemon.data["sentences"], daemon.data["sections"][0]["items"][0]["said_in"]
     address = send(client).location
     assert "From sentence" not in words(client.get(address))
     assert "which sentence each event comes from" in words(client.get(address))
     how = words(client.get(f"{address}/1/how"))
     assert "Which sentence each event comes from" in how and "Every sentence" not in how
+    assert "He grabbed Reporter. He brutally grabbed me." in how
 
 
 def test_other_numbers_are_no_change_in_the_report() -> None:

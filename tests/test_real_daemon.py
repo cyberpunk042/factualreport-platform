@@ -63,11 +63,10 @@ def test_the_audit_and_a_revision(site: FlaskClient) -> None:
     assert "every word that the rules changed" in how
     assert "The text was handed in" in how and "The report was ready" in how
     assert "NTNRT" not in how
-    if "sentences" in site.get(f"{address}/1/report.json").get_json():  # Since Engine format 1.6
-        assert "I did not resist. What the writer says did not happen" in how
-        assert "He is a liar." in how.partition("what the report made of it")[2]
-        lines = site.get(address).get_data(as_text=True)
-        assert lines.count("From sentence") >= 5 and lines.count('/1/how#s2">2</a>') >= 1
+    assert "I did not resist. What the writer says did not happen" in how
+    assert "He is a liar." in how.partition("what the report made of it")[2]
+    lines = site.get(address).get_data(as_text=True)
+    assert lines.count("From sentence") >= 5 and '/1/how#s2">2</a>' in lines
     form = site.get(f"{address}/revise").get_data(as_text=True)
     assert TEXT in form and 'value="separate" checked' in form
     changed = TEXT.replace("grabbed me", "held me")

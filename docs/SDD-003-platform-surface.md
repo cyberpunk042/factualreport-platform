@@ -250,7 +250,7 @@ chose this as the third step (2026-12-26: "Start source of lines").
   Reporter has no source, since almost every sentence would be one. The account as a whole has none either.
 - **The numbers are on the screen only.** On paper and in the text file there is no list that they could point to. The page "How
   this report was made" can be printed as well, and says every line in full.
-- **Older reports stay as they are**: they show the sentence for events only. This needs the first Engine release after 0.9.0.
+- **Older reports stay as they are**: they show the sentence for events only. This needs NTNRT 0.10.0.
 
 ## 1. Humility first — what this doc is and is not
 
