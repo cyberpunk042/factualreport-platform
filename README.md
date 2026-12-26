@@ -70,6 +70,16 @@ about visitors, and make sure that only it can reach the app. Take [`deploy/ngin
 ruff check . && mypy && REDIS_URL=redis://127.0.0.1:6379/8 pytest
 ```
 
+What the scripts do in a browser is tested on request. The first command is needed once:
+
+```bash
+playwright install chromium
+```
+
+```bash
+BROWSER=chromium pytest tests/test_browser.py
+```
+
 Without `REDIS_URL`, the tests against the real daemon are skipped. **They empty nothing, but use a Redis database of their own.**
 
 To move to a newer daemon, change the version under `daemon` in [`pyproject.toml`](pyproject.toml). `tests/test_real_daemon.py`

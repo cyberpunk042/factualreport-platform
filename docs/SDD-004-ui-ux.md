@@ -88,8 +88,8 @@ Each step can be used on its own.
 ## 8. Not known yet
 
 - **Whether people understand it.** No person but the operator has seen it.
-- Whether side by side helps with very long accounts. A text of 40,000 characters (498 sentences) opens in 0.15 seconds, but nobody has worked with one. The limit of 100,000 characters was not tried.
-- How it looks on real phones and in browsers other than Chromium.
+- Whether side by side helps with very long accounts. A text at the limit of 100,000 characters (1,229 sentences) took 37 seconds to make, and every page of its report opens in under 0.2 seconds. But nobody has worked with one.
+- How it looks on real phones.
 
 ## 9. As built
 
@@ -117,4 +117,4 @@ Each step can be used on its own.
 - The choice of names before writing is gone. A report that was made with labels before 0.9.0 keeps them in its next version.
 - The page for writing says what "Leave quickly" cannot do.
 
-**Checked on 2026-12-26,** in Chromium with the real daemon and Engine 0.11.0: the whole way from writing to deleting; signing in with a stand-in for the mail server; 16 pages in light and dark at 1300, 390 and 320 pixels, without sideways scrolling and without a finding of the accessibility checker axe; paper; choosing a line without JavaScript. The scripts in the browser have no tests in CI: only the pages and what the server does are tested there.
+**Checked on 2026-12-26,** in Chromium with the real daemon and Engine 0.11.0: the whole way from writing to deleting; signing in with a stand-in for the mail server; 16 pages in light and dark at 1300, 390 and 320 pixels, without sideways scrolling and without a finding of the accessibility checker axe; paper; choosing a line without JavaScript. `tests/test_browser.py` tests the scripts in CI, in Chromium, Firefox and WebKit, the engine of Safari.

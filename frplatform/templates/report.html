@@ -39,7 +39,7 @@
 <h2>{{ section.title }}</h2>
 {% if section.note %}<p class="about">{{ section.note }}</p>{% endif %}
 {% if section.id == "narrative" and pieces %}
-<div class="account">{% for words, n in pieces %}{% if n %}<span class="said{% if n in said %} on{% endif %}" data-said="{{ n }}">{{ words }}<sup><a href="{{ to(view, 'report', show=show_now, sentence=n, _anchor='narrative') }}" aria-label="Sentence {{ n }}">{{ n }}</a></sup></span>{% else %}{{ words }}{% endif %}{% endfor %}</div>
+<div class="account">{% for words, n in pieces %}{% if n %}<span class="said{% if n in said and page == show %} on{% endif %}" data-said="{{ n }}">{{ words }}<sup><a href="{{ to(view, 'report', show=show_now, sentence=n, _anchor='narrative') }}" aria-label="Sentence {{ n }}">{{ n }}</a></sup></span>{% else %}{{ words }}{% endif %}{% endfor %}</div>
 {% elif section.id == "narrative" %}{% for item in section["items"] %}<p class="account">{{ item.text }}</p>{% endfor %}
 {% else %}{% for heading, lines in section.numbered %}
 {% if heading %}<h3>{{ heading }}</h3>{% endif %}
