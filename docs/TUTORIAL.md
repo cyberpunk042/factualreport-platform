@@ -22,16 +22,8 @@ This is one path, start to end, with something to check after each step. [SERVER
 sudo apt update && sudo apt install git python3-venv redis-server
 ```
 
-This repository is private, so the server needs a key that can read it and nothing else:
-
 ```bash
-sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/factualreport && sudo cat /root/.ssh/factualreport.pub
-```
-
-Add the line that it prints on GitHub, in this repository under *Settings → Deploy keys*, without write access. Then:
-
-```bash
-sudo git clone -c core.sshCommand="ssh -i /root/.ssh/factualreport" git@github.com:cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
+sudo git clone https://github.com/cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
 ```
 
 One command installs everything and starts it: the Engine with its daemon, and the web app.

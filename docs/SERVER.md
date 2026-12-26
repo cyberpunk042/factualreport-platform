@@ -62,16 +62,8 @@ sudo apt install nginx certbot python3-certbot-nginx
 
 ## 2. The platform
 
-This repository is private, so the server needs a key that can read it and nothing else:
-
 ```bash
-sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/factualreport && sudo cat /root/.ssh/factualreport.pub
-```
-
-Add the line that it prints on GitHub, in this repository under *Settings → Deploy keys*, without write access. Then:
-
-```bash
-sudo git clone -c core.sshCommand="ssh -i /root/.ssh/factualreport" git@github.com:cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
+sudo git clone https://github.com/cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
 ```
 
 One installer brings everything: the Engine with its daemon, in the version that fits, and the web app. It only says what it would do until you add `--apply`. Take one of these:
