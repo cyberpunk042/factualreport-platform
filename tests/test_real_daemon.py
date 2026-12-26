@@ -40,7 +40,7 @@ def finish(site: FlaskClient, address: str) -> str:
 def test_from_account_to_report(site: FlaskClient) -> None:
     address = send(site, TEXT, "separate").location
     page = finish(site, address)
-    assert "Officer 1 grabbed Reporter on Place 1." in page
+    assert "Officer 1 grabbed Reporter on Place 1 on Monday." in page
     assert "I did not resist." in page
     assert "NTNRT" not in page
     for name in ("Hanson", "4821", "Elm Street"):
@@ -90,7 +90,7 @@ def test_a_report_with_names_is_shared_with_labels(site: FlaskClient) -> None:
     assert "Hanson" in finish(site, address)
     reader = share(site, address, "separate")
     page = finish(site, reader)  # The second run
-    assert "Officer 1 grabbed Reporter on Place 1." in page
+    assert "Officer 1 grabbed Reporter on Place 1 on Monday." in page
     for path in ("", "/1", "/1/how", "/1/report.txt", "/1/report.json", "/1/save", "?show=details", "?show=account"):
         answer = site.get(reader + path)
         assert answer.status_code == 200, path
