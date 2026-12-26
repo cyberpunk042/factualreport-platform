@@ -9,4 +9,5 @@
 {% if before %}<p class="notice">Version {{ before.number }} of the report is still there. <a href="{{ url_for('report', reference=view.reference, number=before.number) }}">Read it</a></p>{% endif %}
 {% if view.writer %}<p><a href="{{ url_for('revise', reference=view.reference) }}">Change the text, or try the same again</a></p>{% endif %}
 <p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See what happened</a></p>
+{% if view.writer %}<p><a href="{{ url_for('ask_to_delete', reference=view.reference) }}">Delete your text and everything else</a></p>{% endif %}
 {% endblock %}

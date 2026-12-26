@@ -2,10 +2,20 @@
 {% if view.writer %}
 <h2>Your own address</h2>
 <p><code>{{ site ~ url_for('report', reference=view.reference) }}</code></p>
-<p>Keep it to come back. It is the only way to your report. It also opens your own text and the names, and lets you change your text, so give it to nobody.</p>
-<h2>The address for others</h2>
-<p><code>{{ site ~ url_for('report', reference=for_reading(view.reference)) }}</code></p>
+<p>Keep it to come back. It is the only way to your report. It also opens your own text and the names, and lets you change or delete everything, so give it to nobody.</p>
+<h2 id="others">The address for others</h2>
+<form method="post" action="{{ url_for('sharing', reference=view.reference) }}">
+{% if view.reader %}
+<p><code>{{ site ~ url_for('report', reference=view.reader) }}</code></p>
 <p>With this one, others can read every version of the report and see how it was made, but not your own text or the list of names. Nothing can be changed with it.</p>
+<p>Did it reach the wrong person? <button class="plain" name="address" value="close">Close this address</button> It then stops working at once and for good. What somebody has already saved or printed stays with them.</p>
+{% else %}
+<p>There is none at the moment. Nobody but you can open the report.</p>
+<p><button class="plain" name="address" value="new">Make a new address for others</button> The old one stays closed.</p>
+{% endif %}
+</form>
+<h2>Delete it</h2>
+<p>{% set day = goes_on(view.job) %}{% if day %}We delete this version by ourselves around {{ day }}. {% endif %}You can <a href="{{ url_for('ask_to_delete', reference=view.reference) }}">delete everything now</a>.</p>
 {% else %}
 <h2>The address of this report</h2>
 <p><code>{{ site ~ url_for('report', reference=view.reference) }}</code></p>

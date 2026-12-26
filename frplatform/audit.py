@@ -123,6 +123,8 @@ def story(log: list[dict[str, Any]]) -> list[tuple[str, str]]:
         what = None
         if e["kind"] == "submitted":
             what = "The text was handed in"
+        elif e["kind"] == "deleted":
+            what = "The text, the report and the names were deleted"
         elif e["kind"] == "status":
             what = _STATUS.get(e["status"])
             if e["status"] == "running":

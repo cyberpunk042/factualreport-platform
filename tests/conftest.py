@@ -62,6 +62,8 @@ class StandIn:
         self.report_gone = False
         self.key: dict[str, Any] | None = None  # Who the labels are
         self.kept = True  # Whether the narratives are still there
+        self.deleted: list[str] = []
+        self.days: int | None = None  # After how many days reports go by themselves
         self.jobs: dict[str, tuple[str, dict[str, Any]]] = {}  # A job of its own, if a test needs several
 
     def _maybe_fail(self) -> None:
@@ -76,7 +78,7 @@ class StandIn:
     def job(self, job_id: str) -> dict[str, Any]:
         self._maybe_fail()
         return {"job_id": job_id, "status": self.jobs.get(job_id, (self.status,))[0], "created_at": "",
-                "finished_at": None,
+                "finished_at": LOG[-1]["at"] if self.status == "done" else None,
                 "progress": self.progress}
 
     def report(self, job_id: str) -> dict[str, Any]:
@@ -91,6 +93,14 @@ class StandIn:
 
     def log(self, job_id: str) -> list[dict[str, Any]]:
         return self.events
+
+    def delete(self, job_id: str) -> None:
+        self._maybe_fail()
+        self.deleted.append(job_id)
+
+    def deletes_after(self) -> int | None:
+        self._maybe_fail()
+        return self.days
 
     def details(self, job_id: str) -> dict[str, Any]:
         if self.key is None:

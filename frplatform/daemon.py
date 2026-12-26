@@ -1,4 +1,4 @@
-"""The daemon's HTTP API, version 1. The promise is its OpenAPI file, ``api-1.0.json``."""
+"""The daemon's HTTP API, version 1. The promise is its OpenAPI file, ``api-1.2.json``."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import urllib.request
 from typing import Any, Protocol
 from urllib.parse import quote
 
-API = (1, 1)  # The oldest version of the API that will do
+API = (1, 2)  # The oldest version of the API that will do
 ENDED = ("done", "refused", "failed", "cancelled")
 
 
@@ -36,6 +36,8 @@ class Daemon(Protocol):
     def details(self, job_id: str) -> dict[str, Any]: ...
     def text(self, job_id: str) -> str: ...
     def log(self, job_id: str) -> list[dict[str, Any]]: ...
+    def delete(self, job_id: str) -> None: ...
+    def deletes_after(self) -> int | None: ...
 
 
 class HttpDaemon:
@@ -72,16 +74,26 @@ class HttpDaemon:
         """What happened to a job, in order."""
         return list(self._call(f"/jobs/{quote(job_id, safe='')}/events")["events"])
 
+    def delete(self, job_id: str) -> None:
+        """Delete the narrative, the report and the names. What happened when stays."""
+        self._call(f"/jobs/{quote(job_id, safe='')}", method="DELETE")
+
+    def deletes_after(self) -> int | None:
+        """After how many days reports are deleted by themselves. None: they are not."""
+        days = self._call("/health")["deletes_after_days"]
+        return None if days is None else int(days)
+
     def version(self) -> tuple[int, int]:
         """The version of the API that the daemon speaks."""
         major, minor = str(self._call("/health")["api_version"]).split(".")
         return int(major), int(minor)
 
-    def _call(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _call(self, path: str, body: dict[str, Any] | None = None, method: str | None = None) -> dict[str, Any]:
         request = urllib.request.Request(  # noqa: S310 - config.py allows http and https only
             self._base + path,
             data=None if body is None else json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._token}"},
+            method=method,
         )
         try:
             with self._opener.open(request, timeout=self._timeout) as answer:

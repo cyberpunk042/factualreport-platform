@@ -22,7 +22,7 @@
 <p>A program rewrites your text. Your tone and your wording will not be kept. What you say happened should be, but the program makes mistakes, so please compare the report with your own words. If it does not say what you meant, change your text and get a new version. That is a normal step.</p>
 <p>We do not check, confirm or support what you write.</p>
 {% if login and not address %}<p>When you send it, we ask for your email address and mail you a code. This keeps out people who would flood us. We do not store the address with your report, and we delete it after about a day.</p>
-{% endif %}<p>Your text and the report are stored so that you can come back to them.</p>
+{% endif %}<p>Your text and the report are stored so that you can come back to them. You can delete them at any time.{% set days = deletes_after() %}{% if days %} After {{ days }} day{{ "" if days == 1 else "s" }} we delete them by ourselves.{% endif %}</p>
 {% if told %}</details>{% else %}</section>{% endif %}
 <p class="small">By sending your text you accept what is said under “What to expect”.</p>
 <button type="submit">Prepare my report</button>

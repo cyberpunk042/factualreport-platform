@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Your report was deleted · FactualReport{% endblock %}
+{% block main %}
+<h1>Your report was deleted</h1>
+<p>Your text, every version of the report and the list of names are gone. Its addresses open nothing any more.</p>
+<p>Copies that you saved are still where you put them. Your browser can also keep the address in its history. It is harmless now, but it shows that you were here.</p>
+<p><a href="{{ url_for('start') }}">To the start</a></p>
+{% endblock %}

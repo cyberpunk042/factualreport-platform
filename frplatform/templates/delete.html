@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Delete your report · FactualReport{% endblock %}
+{% block main %}
+<h1>Delete your report?</h1>
+<p class="lead">This cannot be undone. If you still need the report, save it first.</p>
+<h2>What is deleted</h2>
+<ul>
+<li>{% if versions | length > 1 %}All {{ versions | length }} versions of the report, and every text you sent for them{% else %}The report and the text you sent{% endif %}</li>
+<li>The list of names, if there is one</li>
+<li>Both addresses: yours and the one for others</li>
+</ul>
+<h2>What stays</h2>
+<ul>
+<li>A technical record of when the text was handed in, which steps the program ran, and when it was deleted. It has none of your words</li>
+<li>What others have already saved or printed</li>
+<li>Backups that the people who run this site may have made</li>
+</ul>
+<form method="post" action="{{ url_for('delete', reference=reference) }}">
+<button type="submit">Delete everything now</button>
+<a href="{{ url_for('report', reference=reference) }}">Keep it</a>
+</form>
+{% endblock %}

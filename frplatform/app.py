@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any, TypeVar
 
 from flask import Flask, Response, abort, g, make_response, redirect, render_template, request, url_for
@@ -16,13 +18,14 @@ from frplatform import audit, plain, wording
 from frplatform.config import Config
 from frplatform.daemon import ENDED, Daemon, DaemonDown, DaemonError, HttpDaemon
 from frplatform.mail import AddressRefused, MailDown, Mailer, SmtpMailer
-from frplatform.references import Opened, References, Version, for_reading
+from frplatform.references import Opened, References, Version
 from frplatform.signin import CODE_SECONDS, SignIn, TooMany, Verdict, clean_address
 
 log = logging.getLogger("frplatform")
 
 # The daemon's limit is 100,000 characters; the form may send 12 bytes for one
 MAX_BYTES = 2_000_000
+ASK_AGAIN_SECONDS = 300  # How long the daemon's rule for old reports is taken as known
 NAMES = {"keep": "inline", "separate": "separate"}
 
 NO_CODE = ("We cannot send a code right now. Nothing was sent, and your text is still here. Please try again "
@@ -58,6 +61,7 @@ class View:
     version: Version
     versions: list[Version]
     job: dict[str, Any]
+    reader: str | None  # The address for others, if the writer has not closed it
 
     @property
     def number(self) -> int:
@@ -78,12 +82,20 @@ def if_kept(ask: Callable[[str], T], job_id: str) -> T | None:
         raise
 
 
+def if_there(do: Callable[[str], None], job_id: str) -> None:
+    """Do it, unless the daemon knows no such job."""
+    try:
+        do(job_id)
+    except DaemonError as e:
+        if e.status != 404:
+            raise
+
+
 def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | None = None,
                signin: SignIn | None = None) -> Flask:
     """The web app. Tests may bring parts of their own."""
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=MAX_BYTES, MAX_FORM_MEMORY_SIZE=MAX_BYTES)
-    app.jinja_env.globals.update(for_reading=for_reading)
     app.jinja_env.filters["moment"] = audit.moment
     api: Daemon = daemon or HttpDaemon(config.daemon_url, config.daemon_token)
     references = References(config.data_dir)
@@ -103,6 +115,30 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
     def drop_cookie(response: BaseResponse, name: str) -> None:
         response.delete_cookie(name, path="/", secure=config.behind_proxy, httponly=True, samesite="Strict")
+
+    rule: tuple[int | None, float] = (None, 0.0)  # After how many days, and until when that is taken as known
+
+    def deletes_after() -> int | None:
+        """After how many days reports go by themselves. None if they do not, or if the daemon does not say."""
+        nonlocal rule
+        if time.monotonic() >= rule[1]:
+            try:
+                days = api.deletes_after()
+            except (DaemonDown, DaemonError) as e:
+                log.warning("The daemon does not say when it deletes reports: %s", e)
+                days = None
+            rule = (days, time.monotonic() + ASK_AGAIN_SECONDS)
+        return rule[0]
+
+    def goes_on(job: dict[str, Any]) -> str | None:
+        """The day on which this version is deleted by itself."""
+        days = deletes_after()
+        if days is None or not job["finished_at"]:
+            return None
+        day = datetime.fromisoformat(job["finished_at"]) + timedelta(days=days)
+        return f"{day.day} {day:%B %Y}"
+
+    app.jinja_env.globals.update(deletes_after=deletes_after, goes_on=goes_on)
 
     @app.context_processor
     def shared() -> dict[str, Any]:
@@ -143,7 +179,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             (v for v in found.versions if v.number == number), None)
         if version is None:
             abort(404)
-        return View(reference, found.writer, version, found.versions, api.job(version.job_id))
+        return View(reference, found.writer, version, found.versions, api.job(version.job_id), found.reader)
 
     def finished(reference: str, number: int | None, writer: bool = False) -> View:
         view = look(reference, number, writer)
@@ -285,7 +321,9 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
                          "here. Please try again in a moment.", 503)
         reference = form["revises"]
         if reference:
-            references.revise(reference, job_id, names)
+            if not references.revise(reference, job_id, names):  # Deleted at this very moment
+                api.delete(job_id)
+                abort(404)
         else:
             reference = references.add(job_id, names)
         response = redirect(url_for("report", reference=reference), 303)
@@ -388,6 +426,39 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         # If the choice is not known, the one that shows less
         return render_template("start.html", text=text or "", names=view.version.names or "separate",
                                revises=reference, problem=note)
+
+    @app.post("/r/<reference>/sharing")
+    def sharing(reference: str) -> BaseResponse:
+        """Close the address for others, or make a new one."""
+        opened(reference, writer=True)
+        wanted = request.form.get("address")
+        if wanted not in ("close", "new"):
+            abort(400)
+        references.share(reference, wanted == "new")
+        return redirect(url_for("report", reference=reference, _anchor="others"), 303)
+
+    @app.get("/r/<reference>/delete")
+    def ask_to_delete(reference: str) -> str:
+        return render_template("delete.html", reference=reference, versions=opened(reference, writer=True).versions)
+
+    @app.post("/r/<reference>/delete")
+    def delete(reference: str) -> BaseResponse | tuple[str, int]:
+        """Delete every version. The addresses go last, so that a failure can be tried again."""
+        while True:
+            versions = opened(reference, writer=True).versions
+            try:
+                for version in versions:
+                    if_there(api.delete, version.job_id)
+            except DaemonDown as e:
+                log.error("The daemon did not delete a report: %s", e)
+                return problem(503, "Your report is not deleted yet", "We could not delete all of it right now. "
+                               "Your address still works. Please open it and try again in a moment.")
+            if references.remove(reference, len(versions)):  # Else a new version came in between
+                return redirect(url_for("deleted"), 303)
+
+    @app.get("/deleted")
+    def deleted() -> str:
+        return render_template("deleted.html")
 
     @app.get("/r/<reference>/<int:number>/names")
     def names(reference: str, number: int) -> str:

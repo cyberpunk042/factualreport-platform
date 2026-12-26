@@ -1,7 +1,8 @@
 # SDD-003 — The Platform's Real Surface: a web app, passwordless, designed around what the platform is for
 
-> Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bits P1 and P2
-> are built. The operator judged P1's walk (§7) and started P2 the same day ("Start P2 login").
+> Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bits P1 to P3
+> and P5 are built, P4 (SMS) is not. The operator judged P1's walk (§7) and started P2 the same day ("Start P2 login").
+> What came after the bits is in §0.5 and §0.6.
 > Owner: operator-directed 2026-12-25 ("the platform will not look like this at all… a real web app with SSR"); agent-authored, humbly.
 > Builds on: SDD-001 (the platform beneath), `FactualReport.md` (the vision), the improvement list's evidence.
 > A job will be made for the Claude AI session to take the build over; this doc is the design it should not have to guess at.
@@ -131,8 +132,8 @@ reader's view, and also if the new one fails. Two versions are compared part by 
 
 ### What it does not do
 
-- It cannot call an address back. If the reader's address reaches the wrong person, there is no switch to close it yet.
-- After `fr gc`, the old texts and reports are gone. The log and the dates stay.
+- It could not call an address back. Since §0.6 the writer can close the reader's address.
+- After a deletion (§0.6), the old texts and reports are gone. The log and the dates stay.
 - It finds no lost address: nobody knows which address wrote which report.
 
 ## 0.4 Trust polish, as built (P5)
@@ -194,6 +195,41 @@ list, sentence by sentence: what was left out, what was added, and what became w
 - **It covers the rules, not an AI model.** If a model rewrote the report afterwards, the page says that its changes are not listed.
 - **Older reports keep the old list**, and the sentence that it can be incomplete.
 - The report's own part "Words we replaced or left out" shows only some of them, and now says so.
+
+## 0.6 Control over one's own report, as built
+
+The texts are about abuse, fraud and assault. Until now a writer could not take one back, and an address that reached the wrong
+person stayed open. The operator chose this as the first step after the bits (2026-12-26: "yes").
+
+### Closing the address for others
+
+- **The writer closes it with one click**, and it opens nothing any more, for good. A new one is made only when the writer asks.
+- The new address is computed from the writer's and from how often one was closed. An old one can therefore never open the report
+  again. Addresses that were shared before this was built go on working.
+- **The writer's own address cannot be exchanged.** Whoever has it can do everything, also delete. The page says to give it to nobody.
+
+### Deleting
+
+- **One page says what goes and what stays, one button does it.** No login is asked for: the writer's address is the key (§5.4).
+- Every version goes, with its text and its list of names, in the daemon (`DELETE /api/v1/jobs/<id>`, NTNRT 0.9.0). A version that
+  is still being made is stopped. Then both addresses are forgotten.
+- **The addresses go last.** If the daemon does not answer, the page says that not everything is deleted, and the same address can try
+  again. A version that is handed in at the same moment is deleted too.
+- **The words are overwritten in the daemon's database, not only released.** The message of an error can hold some, so it goes as well.
+
+| Stays | Why |
+|---|---|
+| The daemon's log: when, which steps, when deleted, and a fingerprint of the text | It is the audit trail. The fingerprint gives no word back, but whoever has the same text can recognize it |
+| What others saved or printed | Nobody can reach that, and the pages say so |
+| Backups, and what a disk keeps of deleted files | The operator's side. The page names the backups |
+
+### Deleting by itself
+
+The operator decides, in the daemon's settings: `[store].delete_automatically = true` and `report_retention_days`. The app asks the
+daemon and keeps no number of its own, so the page cannot promise something else than what happens. The start page says after how many
+days, the writer's page says around which day. **It is off by default**, so that no update deletes anything.
+
+`fr serve` does the deleting, and `fr web` answers the app. Both must use the same settings file.
 
 ## 1. Humility first — what this doc is and is not
 

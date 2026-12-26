@@ -119,7 +119,7 @@ def test_the_reasons_for_a_gap_have_words() -> None:
 def test_every_section_and_stage_has_words(real: HttpDaemon) -> None:
     import factualreport
 
-    file = Path(factualreport.__file__).parent / "schema" / "result-1.4.json"
+    file = Path(factualreport.__file__).parent / "schema" / "result-1.5.json"
     known = set(json.loads(file.read_text(encoding="utf-8"))["x-sections"])
     assert known - set(wording.SECTIONS) == {"unresolved_events"}  # Shown as "excerpts"
     job_id = real.submit(TEXT, "inline")

@@ -7,7 +7,7 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 ## What works
 
 Bits P1 to P3 and P5 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
-come back with a reference. See why the report says what it says, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. All of it works without
+come back with a reference. See why the report says what it says, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. The writer can close the address that was shared, and delete everything. All of it works without
 JavaScript.
 
 Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it
@@ -20,7 +20,7 @@ browser ── this app ──HTTP /api/v1── fr web ── queue ── fr s
            (this repo)               └────────── NTNRT repository ─────────┘
 ```
 
-The app knows the daemon only by its [API](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/factualexec/schema/api-1.1.json).
+The app knows the daemon only by its [API](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/factualexec/schema/api-1.2.json).
 Accounts, reports and names are stored by the daemon. The app stores which reference opens which report and its versions, as a fingerprint, and for about a day the addresses that signed in.
 
 ## Run it
@@ -102,4 +102,12 @@ says whether the two still fit.
   sharing: it shows the report and how it was made, and changes nothing.
 - **Labels do not hide everything.** Dates, vehicles and how people look stay in the report, and names can be missed.
 - The address of a report is the key to it. The app writes no access log, and a proxy in front of it must not either.
-- The daemon deletes nothing by itself. `fr gc` deletes old reports and accounts. What happened when stays visible.
+- **The writer can delete a report** with its text and names, and close the address that was shared. What happened when stays in the
+  daemon's log, and so do your backups.
+- **The daemon deletes nothing by itself** unless you turn it on in its settings. The pages then say so:
+
+  ```toml
+  [store]
+  report_retention_days = 30
+  delete_automatically = true
+  ```
