@@ -50,3 +50,33 @@ jobs:
       - run: pytest tests/test_browser.py
         env:
           BROWSER: ${{ matrix.browser }}
+
+  # The whole platform on a new server, with the real services behind all their locks
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y git python3-venv redis-server
+      - name: For this computer alone
+        run: |
+          sudo deploy/install.sh --port 8090 --apply | tee out.txt
+          grep -q "THE PLATFORM IS RUNNING:  http://127.0.0.1:8090" out.txt
+          curl -fsS http://127.0.0.1:8090/ | grep -q "Write what happened"
+      - name: Update
+        run: |
+          sudo deploy/install.sh --apply | tee out.txt
+          grep -q "recent enough" out.txt && grep -q "THE PLATFORM IS RUNNING" out.txt
+      - name: Make it a site behind a tunnel
+        run: |
+          sudo deploy/install.sh https://report.example.org --tunnel --apply | tee out.txt
+          grep -q "NOT running yet" out.txt
+          printf '[auth.email]\nserver = "smtp.example.org"\nfrom = "FactualReport <no-reply@example.org>"\n' | sudo tee -a /etc/factualreport-web/config.toml >/dev/null
+          sudo systemctl enable --now factualreport-web && sleep 3
+          curl -fsS -H "Host: report.example.org" -H "X-Forwarded-Proto: https" http://127.0.0.1:8090/ | grep -q "Cloudflare"
+          sudo deploy/install.sh --apply | tee out.txt
+          grep -q "Installed, and running" out.txt && systemctl is-active factualreport-web
+          grep -q fatal /usr/local/lib/systemd/system/cloudflared.service.d/factualreport.conf
+      - name: What the services said
+        if: always()
+        run: journalctl -u factualreport-web -u fr-platform -u fr-web --no-pager

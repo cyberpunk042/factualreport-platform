@@ -34,7 +34,7 @@ Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, Linux, Python 3.11.18, Engine 0.1
 
 ## What this tells us
 
-- **With Engine 0.14.0, one worker is better than two.** Two make fewer reports a minute, because they are threads of one Python program, and only one of them can compute at a time. This is a limit of the daemon and not of the computer: with a process for each worker, the same four cores made several times as many in our tests. The daemon's installer writes `workers = 2`, so [the tutorial](TUTORIAL.md) changes it. The price: while a very long text is being made, the others wait for it.
+- **These numbers are from Engine 0.14.0, where two workers were slower than one.** Since 0.15.0 each worker is a process, and the installer takes one for each core but one. The same four cores then made about 690 reports a minute ([measured](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/docs/PERFORMANCE.md)). If your settings still say `workers = 2`, set it to your cores less one.
 - **The first report after a start is slow,** because it loads the language model. Make one yourself after each update. The check of the web app does that.
 - **The rest is small.** The queue and the daemon add less than a tenth of a second to the Engine's own time.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import tomllib
 from dataclasses import dataclass, field
 from email.utils import parseaddr
@@ -42,6 +43,20 @@ class Mail:
 
 
 @dataclass(frozen=True)
+class Resend:
+    """The company Resend sends the codes, over its web API."""
+
+    key: str = field(repr=False)
+    sender: str
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"re_\w+", self.key, re.ASCII):
+            raise ConfigError("[auth.email].resend_key is not an API key of Resend: those begin with re_")
+        if "@" not in parseaddr(self.sender)[1] or not self.sender.isprintable():
+            raise ConfigError(f"[auth.email].from is not an address: {self.sender!r}")
+
+
+@dataclass(frozen=True)
 class Config:
     """All settings, checked."""
 
@@ -51,7 +66,7 @@ class Config:
     proxy: str = "127.0.0.1"
     through: str = ""
     leave_to: str = "https://www.wikipedia.org/"
-    email: Mail | None = None
+    email: Mail | Resend | None = None
     daemon_url: str = "http://127.0.0.1:8732"
     daemon_token: str = ""
     data_dir: Path = Path("~/.local/share/frplatform")
@@ -113,6 +128,7 @@ _KEYS: dict[tuple[str, str], tuple[str, type]] = {
     ("auth.email", "security"): ("security", str),
     ("auth.email", "user"): ("user", str),
     ("auth.email", "password"): ("password", str),
+    ("auth.email", "resend_key"): ("resend_key", str),
 }
 
 
@@ -143,8 +159,14 @@ def load(path: Path | None) -> Config:
             target = mail if section == "auth.email" else values
             target[name] = Path(str(value)) if name == "data_dir" else value
     if "auth.email" in data:
-        values["email"] = Mail(**mail)
+        values["email"] = _resend(mail) if "resend_key" in mail else Mail(**mail)
     return Config(**values)
+
+
+def _resend(mail: dict[str, Any]) -> Resend:
+    if set(mail) - {"resend_key", "sender"}:
+        raise ConfigError("[auth.email] with resend_key needs nothing else but from")
+    return Resend(mail["resend_key"], mail.get("sender", ""))
 
 
 def _is_loopback(host: str) -> bool:

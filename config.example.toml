@@ -18,6 +18,14 @@ data_dir = "~/.local/share/frplatform"
 # Login by a code that is sent by email. Without this section there is no login: this is for
 # development, and the app then serves only the computer it runs on.
 #
+# With Resend (https://resend.com), its API key is enough. A key with "Sending access" will do:
+#
+# [auth.email]
+# resend_key = "re_..."
+# from = "FactualReport <no-reply@example.org>"   # in a domain that is verified there
+#
+# With any other mail server:
+#
 # [auth.email]
 # server = "smtp.example.org"
 # from = "FactualReport <no-reply@example.org>"

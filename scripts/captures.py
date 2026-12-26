@@ -1,6 +1,6 @@
 """Take the pictures of README.md and docs/TUTORIAL.md: the pages, and `fr tui` in a terminal.
 
-    pip install -e ".[daemon,captures]" && playwright install chromium
+    pip install -e ".[dev,daemon]" && playwright install chromium
     REDIS_URL=redis://127.0.0.1:6379/8 python scripts/captures.py
 
 The case in them is invented. Everything else is real: the daemon, its reports and the terminal.

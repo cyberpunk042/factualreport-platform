@@ -1,15 +1,18 @@
-"""Send a code by email, over the operator's own mail server."""
+"""Send a code by email: with Resend, or over a mail server."""
 
 from __future__ import annotations
 
+import http.client
+import json
 import logging
 import smtplib
 import ssl
+from collections.abc import Callable
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 from typing import Protocol
 
-from frplatform.config import Mail
+from frplatform.config import Mail, Resend
 
 log = logging.getLogger("frplatform")
 SECONDS = 10
@@ -24,9 +27,94 @@ class AddressRefused(MailDown):
 
 
 class Mailer(Protocol):
-    """What the app needs of a mail server."""
+    """What the app needs of whoever sends the mail."""
 
     def send(self, to: str | None, code: str) -> None: ...
+
+
+def mailer_for(mail: Mail | Resend, site: str) -> SmtpMailer | ResendMailer:
+    """The one that the settings name."""
+    return ResendMailer(mail, site) if isinstance(mail, Resend) else SmtpMailer(mail, site)
+
+
+def _code_text(code: str, site: str) -> str:
+    """It says nothing of a report: others may see the mailbox."""
+    return (
+        f"Your code is {code[:4]} {code[4:]}\n\n"
+        f"Type it on the page where you asked for it, at {site}\n"
+        "It works once, for 10 minutes. We never ask for it in any other place, so give it to nobody.\n\n"
+        "If you did not ask for a code, you can ignore this message.\n"
+    )
+
+
+CODE_SUBJECT = "Your sign-in code"
+TEST_SUBJECT = "Test: FactualReport can send mail"
+
+
+def _test_text(site: str) -> str:
+    return f"This server sends the sign-in codes for {site}\n"
+
+
+class ResendRefused(RuntimeError):
+    """Resend took the request and said no."""
+
+    def __init__(self, status: int, name: str, message: str) -> None:
+        super().__init__(f"Resend says: {message or name or status}")
+        self.status = status
+        self.name = name
+        self.message = message
+
+
+class ResendMailer:
+    """One request for each message, to https://api.resend.com/emails."""
+
+    def __init__(self, resend: Resend, site: str, connect: Callable[[], http.client.HTTPConnection] | None = None
+                 ) -> None:
+        self._resend = resend
+        self._site = site
+        self._connect = connect or (lambda: http.client.HTTPSConnection("api.resend.com", timeout=SECONDS))
+
+    def send(self, to: str | None, code: str) -> None:
+        """Send the code. Without an address, ask all the same, for nobody: see `SmtpMailer.send`."""
+        try:
+            self._ask([to] if to else [], CODE_SUBJECT, _code_text(code, self._site))
+        except ResendRefused as e:
+            if to is None and e.status == 422:
+                return  # It has read the request, and there was nobody to send it to
+            # Never the message: it can hold the address
+            log.error("No code was sent: Resend answers %d %s", e.status, e.name)
+            if e.status == 422 and "`to`" in e.message:
+                raise AddressRefused from None
+            raise MailDown from None
+        except (OSError, http.client.HTTPException) as e:
+            log.error("No code was sent: %s", type(e).__name__)
+            raise MailDown from None
+
+    def try_out(self, to: str) -> None:
+        """Send a test message. Unlike `send`, it lets the words of Resend through."""
+        self._ask([to], TEST_SUBJECT, _test_text(self._site))
+
+    def _ask(self, to: list[str], subject: str, text: str) -> None:
+        connection = self._connect()
+        try:
+            connection.request("POST", "/emails", json.dumps({
+                "from": self._resend.sender, "to": to, "subject": subject, "text": text,
+                "headers": {"Auto-Submitted": "auto-generated"},
+            }), {
+                "Authorization": f"Bearer {self._resend.key}", "Content-Type": "application/json",
+                "User-Agent": "FactualReport",  # Without one, Resend answers 403
+            })
+            answer = connection.getresponse()
+            body = answer.read(100_000)
+        finally:
+            connection.close()
+        if answer.status >= 300:
+            try:
+                said = json.loads(body)
+            except ValueError:
+                said = None
+            said = said if isinstance(said, dict) else {}
+            raise ResendRefused(answer.status, str(said.get("name", "")), str(said.get("message", "")))
 
 
 class SmtpMailer:
@@ -59,8 +147,8 @@ class SmtpMailer:
 
     def try_out(self, to: str) -> None:
         """Send a test message. Unlike `send`, it lets the mail server's own words through."""
-        message = self._letter(to, "Test: FactualReport can send mail")
-        message.set_content(f"This server sends the sign-in codes for {self._site}\n")
+        message = self._letter(to, TEST_SUBJECT)
+        message.set_content(_test_text(self._site))
         with self._connect() as server:
             if self._mail.user:
                 server.login(self._mail.user, self._mail.password)
@@ -80,14 +168,8 @@ class SmtpMailer:
         return server
 
     def _message(self, to: str, code: str) -> EmailMessage:
-        """It says nothing of a report: others may see the mailbox."""
-        message = self._letter(to, "Your sign-in code")
-        message.set_content(
-            f"Your code is {code[:4]} {code[4:]}\n\n"
-            f"Type it on the page where you asked for it, at {self._site}\n"
-            "It works once, for 10 minutes. We never ask for it in any other place, so give it to nobody.\n\n"
-            "If you did not ask for a code, you can ignore this message.\n"
-        )
+        message = self._letter(to, CODE_SUBJECT)
+        message.set_content(_code_text(code, self._site))
         return message
 
     def _letter(self, to: str, subject: str) -> EmailMessage:

@@ -1,6 +1,6 @@
 # FactualReport on a server
 
-From an empty server to a site with https, sign-in codes by mail and a backup every night. Plan about an hour. Most of it goes to the mail server and the DNS entry.
+From an empty server to a site with https, sign-in codes by mail and a backup every night. Plan about an hour. Most of it goes to the DNS entries.
 
 **Is this your first time?** [The tutorial](TUTORIAL.md) takes one path from start to end, with the command line and the live view. This page is the reference.
 
@@ -42,7 +42,7 @@ There are two users for a reason. The web app is what strangers talk to, and it 
 - **A domain name**, such as `report.example.org`.
   - With nginx, it points to the server, and ports 80 and 443 are open.
   - With a tunnel, the domain is in your Cloudflare account. Take a name with one part before the domain: Cloudflare's free certificate covers `report.example.org`, but not `my.report.example.org`.
-- **A mail server** that lets you send: its name, port, user and password. Without one, nobody can sign in.
+- **Somebody who sends the codes to sign in.** Either [Resend](https://resend.com), where you need a verified domain and an API key with *Sending access*, or a mail server with its name, port, user and password.
 
 In the commands below, replace `report.example.org` and `you@example.org` with yours.
 
@@ -60,39 +60,7 @@ With nginx, also:
 sudo apt install nginx certbot python3-certbot-nginx
 ```
 
-## 2. The daemon
-
-It needs NTNRT 0.10.1 or later: the service files of earlier versions do not start.
-
-```bash
-sudo git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer.git /opt/src/ntnrt
-```
-
-```bash
-sudo git -C /opt/src/ntnrt checkout v0.14.0
-```
-
-The installer only says what it would do until you add `--apply`:
-
-```bash
-sudo /opt/src/ntnrt/scripts/install_platform.sh --apply
-```
-
-One worker makes more reports a minute than two ([measured](BENCHMARKS.md)). The installer writes two:
-
-```bash
-sudo sed -i 's/^workers = 2 .*/workers = 1/' /etc/factualreport/config.toml
-```
-
-```bash
-sudo systemctl enable --now redis-server fr-platform fr-web
-```
-
-**Decide where “Leave quickly” leads.** Every page but the first has this button. It opens Wikipedia unless you name another everyday page under `[server]` in `/etc/factualreport-web/config.toml`, for example `leave_to = "https://weather.example.org/"`.
-
-**Decide now how long reports stay.** By default they stay until their writers delete them. To delete them by themselves, set `delete_automatically = true` and the number of days in `/etc/factualreport/config.toml`, then run `sudo systemctl restart fr-platform fr-web`. The pages tell people so.
-
-## 3. The web app
+## 2. The platform
 
 This repository is private, so the server needs a key that can read it and nothing else:
 
@@ -106,35 +74,29 @@ Add the line that it prints on GitHub, in this repository under *Settings → De
 sudo git clone -c core.sshCommand="ssh -i /root/.ssh/factualreport" git@github.com:cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
 ```
 
-With nginx:
+One installer brings everything: the Engine with its daemon, in the version that fits, and the web app. It only says what it would do until you add `--apply`. Take one of these:
 
-```bash
-sudo /opt/src/factualreport-platform/deploy/install.sh https://report.example.org --apply
-```
+| | |
+|---|---|
+| For this computer alone, without mail and login | `sudo /opt/src/factualreport-platform/deploy/install.sh --apply` |
+| A site behind a Cloudflare tunnel | `sudo /opt/src/factualreport-platform/deploy/install.sh https://report.example.org --tunnel --apply` |
+| A site behind nginx | `sudo /opt/src/factualreport-platform/deploy/install.sh https://report.example.org --apply` |
 
-With a Cloudflare tunnel:
+You can begin with the first and give it an address later. `--port 8090` takes another port than 8080. The daemon gets one worker for each core but one ([why](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/docs/PERFORMANCE.md)); an existing `workers = 2` in `/etc/factualreport/config.toml` stays until you change it.
 
-```bash
-sudo /opt/src/factualreport-platform/deploy/install.sh https://report.example.org --tunnel --apply
-```
+**Decide where “Leave quickly” leads.** Every page but the first has this button. It opens Wikipedia unless you name another everyday page under `[server]` in `/etc/factualreport-web/config.toml`, for example `leave_to = "https://weather.example.org/"`.
 
-## 4. https
+**Decide now how long reports stay.** By default they stay until their writers delete them. To delete them by themselves, set `delete_automatically = true` and the number of days in `/etc/factualreport/config.toml`, then run `sudo systemctl restart fr-platform fr-web`. The pages tell people so.
+
+## 3. https
 
 Do **either** A or B.
 
 ### A. With a Cloudflare tunnel
 
-**First, keep the addresses of reports out of cloudflared's log.** The address of a report is the key to it. If a visitor leaves early or the app restarts, cloudflared writes the full address into its log as an error. Only the level `fatal` leaves it out:
+**The addresses of reports stay out of cloudflared's log.** The address of a report is the key to it. If a visitor leaves early or the app restarts, cloudflared writes the full address into its log as an error. Only the level `fatal` leaves it out, and the installer sets it for the service `cloudflared`. It then counts for everything in that tunnel. If yours runs in another way, set `TUNNEL_LOGLEVEL=fatal` yourself.
 
-```bash
-sudo mkdir -p /etc/systemd/system/cloudflared.service.d && printf '[Service]\nEnvironment=TUNNEL_LOGLEVEL=fatal\n' | sudo tee /etc/systemd/system/cloudflared.service.d/factualreport.conf
-```
-
-If cloudflared does not run on this computer yet, install it as [Cloudflare describes](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/). In the dashboard, *Networking → Tunnels* creates the tunnel and shows the command that installs the service. If it runs already, use that tunnel. The log level then counts for everything in it. Either way:
-
-```bash
-sudo systemctl daemon-reload && sudo systemctl restart cloudflared
-```
+If cloudflared does not run on this computer yet, install it as [Cloudflare describes](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/). In the dashboard, *Networking → Tunnels* creates the tunnel and shows the command that installs the service. If it runs already, use that tunnel.
 
 **Then point the tunnel to the app.** In the dashboard, open the tunnel, then *Routes → Add route → Published application*: your name, and `http://127.0.0.1:8080` as the service URL. If your tunnel has a file `/etc/cloudflared/config.yml` instead, add this above the last rule under `ingress`:
 
@@ -145,7 +107,7 @@ sudo systemctl daemon-reload && sudo systemctl restart cloudflared
 
 Then run `sudo cloudflared tunnel route dns YOUR-TUNNEL report.example.org` and restart cloudflared.
 
-- **To let in only yourself at first,** put a [Cloudflare Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) in front of the name. The part “site” of the check in step 6 then fails, because Cloudflare asks it to sign in too.
+- **To let in only yourself at first,** put a [Cloudflare Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) in front of the name. The part “site” of the check in step 5 then fails, because Cloudflare asks it to sign in too.
 - **You need to change nothing else at Cloudflare.** The app itself leads plain http to https. It also forbids Cloudflare to change its pages. Otherwise each email address in a report would become “[email protected]”.
 - **Your Cloudflare account is now a key too.** Its live log can show the addresses of reports. Protect it with a second factor.
 
@@ -166,17 +128,27 @@ sudo /opt/src/factualreport-platform/deploy/install.sh --apply
 > [!IMPORTANT]
 > **Use `certonly`, and keep both logs of the nginx site off.** The address of a report is the key to it, and nginx writes addresses into its access log *and* its error log. `certbot --nginx` without `certonly` adds a block of its own that logs them.
 
-## 5. Mail
+## 4. Mail
 
-Fill in `[auth.email]` at the end of `/etc/factualreport-web/config.toml`, without the `#` signs. Then start the app:
+With **Resend**, the installer has asked for the API key, and there is nothing to do. To fill it in later or change it, edit `/etc/factualreport-web/config.toml`:
+
+```toml
+[auth.email]
+resend_key = "re_..."
+from = "FactualReport <no-reply@report.example.org>"
+```
+
+Resend sees the address of everybody who signs in and keeps the messages for about 30 days. It sees no text and no report. The page tells people so.
+
+With a **mail server** of your own, [`config.example.toml`](../config.example.toml) shows the settings. Then start the app:
 
 ```bash
 sudo systemctl enable --now factualreport-web
 ```
 
-Codes that land under spam lock people out. Your domain should have SPF and DKIM entries for the mail server you use. Its provider says which.
+Codes that land under spam lock people out. Your domain should have SPF and DKIM entries for whoever sends. Resend shows them when you add the domain. A mail provider says which.
 
-## 6. Is it ready?
+## 5. Is it ready?
 
 This makes a report and deletes it, sends you a message, and visits your site the way people do:
 
@@ -188,7 +160,7 @@ sudo -u factualreport-web /opt/factualreport-web/.venv/bin/frplatform --config /
 ok      storage: /var/lib/factualreport-web
 ok      daemon: reports stay until their writers delete them
 ok      report: made one in 4.0 seconds, and deleted it
-ok      mail: smtp.example.org took a message to you@example.org. Look whether it arrived, and not under spam
+ok      mail: Resend took a message to you@example.org. Look whether it arrived, and not under spam
 ok      site: https://report.example.org shows the app, and plain http leads there
 ok      tunnel: cloudflared keeps the addresses of reports out of its log
 ```
@@ -197,7 +169,7 @@ The last line comes only with a tunnel. If “site” fails with nginx on a serv
 
 Then open your site and go through it once yourself, up to the report.
 
-## 7. Backups
+## 6. Backups
 
 ```bash
 sudo systemctl enable --now factualreport-backup.timer
@@ -237,23 +209,19 @@ sudo systemctl start fr-platform fr-web factualreport-web
 
 What was there before is kept beside it, and the command says where. Delete that when all is well. **Try a restore once before you need it.**
 
-## 8. Updates
+## 7. Updates
 
-Make a backup, then update the daemon first and the web app after it:
+Make a backup, then update:
 
 ```bash
 sudo systemctl start factualreport-backup
 ```
 
 ```bash
-cd /opt/src/ntnrt && sudo git fetch --tags && sudo git checkout v0.14.0 && sudo scripts/install_platform.sh --apply
-```
-
-```bash
 cd /opt/src/factualreport-platform && sudo git pull && sudo deploy/install.sh --apply
 ```
 
-`v0.14.0` stands for the version you want. The installers restart what runs, and people see “try again” for some seconds. A report that was being made is made again. Your settings, your nginx site and your `systemctl edit` changes stay. Then run the check of step 6. To go back, check out the version before and run the installer again.
+This brings the Engine that fits, too. The installer restarts what runs, and people see “try again” for some seconds. A report that was being made is made again. Your settings, your nginx site and your `systemctl edit` changes stay. Then run the check of step 5. To go back, check out the version before and run the installer again.
 
 Ubuntu keeps nginx, Redis and Python safe by itself if `unattended-upgrades` is on: `systemctl status unattended-upgrades`.
 
@@ -261,7 +229,7 @@ Ubuntu keeps nginx, Redis and Python safe by itself if `unattended-upgrades` is 
 
 | What you see | Look here |
 |---|---|
-| Anything | the check of step 6, and `systemctl --failed` |
+| Anything | the check of step 5, and `systemctl --failed` |
 | A service does not start | `journalctl -u factualreport-web -n 20`, or `-u fr-web`, `-u fr-platform`. If the settings are wrong, the last line says which one, and the service waits for you |
 | “502 Bad Gateway” | The web app is down: `systemctl status factualreport-web`. The logs of nginx and cloudflared are empty on purpose |
 | Cloudflare's “Error 1033” | The tunnel is down: `systemctl status cloudflared`. To see why, run `sudo systemctl stop cloudflared` and start it by hand with the command that `systemctl cat cloudflared` shows. Its messages then go to your screen, not into the log |

@@ -535,7 +535,7 @@ So this SDD does not promise the product works — it promises it will be measur
 | **P1** | Walking skeleton: SSR submit page → daemon → progress (B9) → SSR report page. Dev-mode auth (no auth). Walked on real narratives. | SDD-001 store/queue/progress | The §7 walk: a person can submit, watch, and read a real report without confusion |
 | **P2** | Email temporary-password auth + auto-refresh sessions on the Redis cache plane. Test SMTP. | P1 | Real-transport test; the §5.4 never-do list holds |
 | **P3** | Audit view (event log, human-rendered) + reference-based return + revision path. | P1 | An auditor can read why a report says what it says |
-| **P4** | SMS temporary-password path (optional add-on, operator's call on the provider). | P2 | Same shape as P2, real/mocked gateway test |
+| **P4** | SMS temporary-password path. The operator chose the provider: "for sms it will be twilio" (2026-12-26). Email goes out over Resend's API. | P2 | Same shape as P2, real/mocked gateway test |
 | **P5** | Trust polish: acknowledgment model, gaps shown, PLEASE CHECK presented as care, print/download. | P1–P3 | The §4.5 "must NOT be" list holds on review |
 
 Each bit lands as its own PR, fetched-first against `origin/main` and checked

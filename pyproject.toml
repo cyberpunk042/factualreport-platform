@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "factualreport-platform"
-version = "0.10.0"
+version = "0.11.0"
 description = "The FactualReport web app: tell what happened, get a neutral report"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,9 +15,9 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "jsonschema>=4.18", "types-jsonsc
        "aiosmtpd>=1.4.6", "trustme>=1.1", "playwright>=1.50",
        "pyte>=0.8"]  # Draws the terminal for scripts/captures.py
 # The daemon this version is made for. Only the tests and a local run need it here:
-# the app itself knows nothing but its HTTP API.
+# the app itself knows nothing but its HTTP API. deploy/install.sh installs this very one (0.15.0).
 daemon = [
-    "ntnrt[web] @ git+https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer@v0.14.0",
+    "ntnrt[web] @ git+https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer@57cf5d089ac746cbb10edc7b00fd256d701605ef",
 ]
 
 [project.scripts]

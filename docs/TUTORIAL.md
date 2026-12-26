@@ -4,47 +4,49 @@ From a computer with Ubuntu 24.04 to a site behind a Cloudflare tunnel, and how 
 
 This is one path, start to end, with something to check after each step. [SERVER.md](SERVER.md) is the reference: it has nginx in place of the tunnel, backups, restoring and what to do when something is wrong.
 
-**You need:** root access, a domain in your Cloudflare account, and the server, user and password of a mail service. Write `report.example.org` and `you@example.org` as yours everywhere below.
+**You need:** root access. For the site also a domain in your Cloudflare account, and an account at [Resend](https://resend.com), which sends the codes to sign in. Write `report.example.org` and `you@example.org` as yours everywhere below.
 
 | Step | What you have afterwards |
 |---|---|
-| [1](#1-the-engine-and-its-daemon) | A daemon that makes reports |
-| [2](#2-talk-to-it-the-command-line) | Your first report, from the command line |
+| [1](#1-install-the-platform) | The whole platform, running on this computer |
+| [2](#2-talk-to-it-the-command-line) | A report, from the command line |
 | [3](#3-watch-it-live-the-tui) | A live view of what it does |
-| [4](#4-the-web-app) | The site, on this computer alone |
+| [4](#4-give-it-its-address) | The platform, ready for its address |
 | [5](#5-the-tunnel) | The site, for you alone, from anywhere |
 | [6](#6-open-it) | The site, for everybody |
 | [7](#7-every-day) | What to look at from time to time |
 
-## 1. The Engine and its daemon
+## 1. Install the platform
 
 ```bash
 sudo apt update && sudo apt install git python3-venv redis-server
 ```
 
-```bash
-sudo git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer.git /opt/src/ntnrt
-```
+This repository is private, so the server needs a key that can read it and nothing else:
 
 ```bash
-sudo git -C /opt/src/ntnrt checkout v0.14.0
+sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/factualreport && sudo cat /root/.ssh/factualreport.pub
 ```
+
+Add the line that it prints on GitHub, in this repository under *Settings → Deploy keys*, without write access. Then:
 
 ```bash
-sudo /opt/src/ntnrt/scripts/install_platform.sh --apply
+sudo git clone -c core.sshCommand="ssh -i /root/.ssh/factualreport" git@github.com:cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
 ```
 
-One worker makes more reports a minute than two ([why](BENCHMARKS.md#what-this-tells-us)), so change that before the first start:
+One command installs everything and starts it: the Engine with its daemon, and the web app.
 
 ```bash
-sudo sed -i 's/^workers = 2 .*/workers = 1/' /etc/factualreport/config.toml
+sudo /opt/src/factualreport-platform/deploy/install.sh --apply
 ```
 
-```bash
-sudo systemctl enable --now redis-server fr-platform fr-web
-```
+At the end it makes a report from an invented case, deletes it, and says `THE PLATFORM IS RUNNING`.
 
-**Check:** `systemctl is-active redis-server fr-platform fr-web` says `active` three times.
+**Check:** open <http://127.0.0.1:8080> on that computer. From another one, run `ssh -L 8080:127.0.0.1:8080 your-server` first. You see "Write what happened". Nobody else can reach it yet.
+
+- **Is port 8080 taken?** The installer says so. Add `--port 8090`, and write 8090 for 8080 below.
+- **Port 8732 is not the platform.** It is the Engine's own page, for you as the operator. People never see it.
+- **Did you install the Engine by itself before?** That is fine. The installer finds it and adds what is missing.
 
 ## 2. Talk to it: the command line
 
@@ -141,51 +143,25 @@ It only looks. It changes nothing, and it shows no text and no name. So you can 
 
 **Try it:** leave it open, and run `fr submit "I waited at the front desk. Nobody came."` in a second terminal, where you need the short name of step 2 too.
 
-## 4. The web app
+## 4. Give it its address
 
-This repository is private, so the server needs a key that can read it and nothing else:
-
-```bash
-sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/factualreport && sudo cat /root/.ssh/factualreport.pub
-```
-
-Add the line that it prints on GitHub, in this repository under *Settings → Deploy keys*, without write access. Then:
-
-```bash
-sudo git clone -c core.sshCommand="ssh -i /root/.ssh/factualreport" git@github.com:cyberpunk042/factualreport-platform.git /opt/src/factualreport-platform
-```
+**First, Resend.** Add your domain there and set the DNS entries that it shows, until it says that the domain is verified. Then create an API key with *Sending access*.
 
 ```bash
 sudo /opt/src/factualreport-platform/deploy/install.sh https://report.example.org --tunnel --apply
 ```
 
-Fill in `[auth.email]` at the end of the settings, without the `#` signs. The codes to sign in go out through that mail server:
+It asks for that key, which does not show while you paste it, and for the sender. Both go into `/etc/factualreport-web/config.toml`, which only root and the app can read. It also keeps the addresses of reports out of cloudflared's log: such an address is the key to its report.
 
-```bash
-sudo nano /etc/factualreport-web/config.toml
-```
+Resend keeps each message, with the address it went to, for about 30 days. The page tells people so. A code is worthless after 10 minutes.
 
-```bash
-sudo systemctl enable --now factualreport-web
-```
-
-**Check:** `curl -s http://127.0.0.1:8080/ | grep -o "Write what happened"` says `Write what happened`. If not, `journalctl -u factualreport-web -n 20` names the reason. Is port 8080 taken? [SERVER.md](SERVER.md#what-you-need) says how to choose another.
+**Check:** `systemctl is-active factualreport-web` says `active`. If not, `journalctl -u factualreport-web -n 20` names the reason.
 
 ## 5. The tunnel
 
-**First the log.** The address of a report is the key to it, and cloudflared would write such addresses into its log:
+**First a door that only you can open.** In the Cloudflare dashboard, make an [Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) for `report.example.org` that lets in your own email address. Do this before the next step, so that the site is never open by accident.
 
-```bash
-sudo mkdir -p /etc/systemd/system/cloudflared.service.d && printf '[Service]\nEnvironment=TUNNEL_LOGLEVEL=fatal\n' | sudo tee /etc/systemd/system/cloudflared.service.d/factualreport.conf
-```
-
-**Then a door that only you can open.** In the Cloudflare dashboard, make an [Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) for `report.example.org` that lets in your own email address. Do this before the next step, so that the site is never open by accident.
-
-**Then the tunnel itself.** If cloudflared does not run on this computer yet, create a tunnel under *Networking → Tunnels* and run the command that the dashboard shows. Restart it, so that the first point counts:
-
-```bash
-sudo systemctl daemon-reload && sudo systemctl restart cloudflared
-```
+**Then the tunnel itself.** If cloudflared does not run on this computer yet, create a tunnel under *Networking → Tunnels* and run the command that the dashboard shows.
 
 In the dashboard, open the tunnel, then *Routes → Add route → Published application*: your name, and `http://127.0.0.1:8080` as the service URL. For a tunnel with a `config.yml`, see [SERVER.md](SERVER.md#a-with-a-cloudflare-tunnel).
 
@@ -193,7 +169,7 @@ In the dashboard, open the tunnel, then *Routes → Add route → Published appl
 
 ## 6. Open it
 
-Before you do: it is pre-alpha, and what people write here can harm them if it gets out. You are responsible for it. Decide how long reports stay, and turn on the backups. Both are in SERVER.md, in [step 2](SERVER.md#2-the-daemon) and [step 7](SERVER.md#7-backups).
+Before you do: it is pre-alpha, and what people write here can harm them if it gets out. You are responsible for it. Decide how long reports stay, and turn on the backups. Both are in SERVER.md, in [step 2](SERVER.md#2-the-platform) and [step 6](SERVER.md#6-backups).
 
 Take the Access application away. Then let the app check itself, from the outside too:
 
@@ -205,7 +181,7 @@ sudo -u factualreport-web /opt/factualreport-web/.venv/bin/frplatform --config /
 ok      storage: /var/lib/factualreport-web
 ok      daemon: reports stay until their writers delete them
 ok      report: made one in 4.0 seconds, and deleted it
-ok      mail: smtp.example.org took a message to you@example.org. Look whether it arrived, and not under spam
+ok      mail: Resend took a message to you@example.org. Look whether it arrived, and not under spam
 ok      site: https://report.example.org shows the app, and plain http leads there
 ok      tunnel: cloudflared keeps the addresses of reports out of its log
 ```
@@ -221,4 +197,4 @@ All six must say `ok`. **To close the site at any time,** run `sudo systemctl st
 | Every week | Is there a backup of last night? | `sudo ls -l /var/backups/factualreport` |
 | After an update | Does everything still fit? | The check of step 6 |
 
-Updates and restoring are in [SERVER.md](SERVER.md#8-updates).
+To update, run `sudo git -C /opt/src/factualreport-platform pull`, then `sudo /opt/src/factualreport-platform/deploy/install.sh --apply`. It brings the Engine that fits. Restoring a backup is in [SERVER.md](SERVER.md).

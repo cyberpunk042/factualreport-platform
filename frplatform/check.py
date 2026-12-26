@@ -12,9 +12,9 @@ import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from frplatform.config import Config
+from frplatform.config import Config, Resend
 from frplatform.daemon import API, ENDED, Daemon, DaemonDown, DaemonError
-from frplatform.mail import SmtpMailer
+from frplatform.mail import ResendRefused, mailer_for
 
 SAMPLE = "I waited at the front desk. Nobody came."
 SECONDS = 120  # The first report waits for the language model to load
@@ -96,15 +96,20 @@ def _report(daemon: Daemon, seconds: float) -> str:
 
 
 def _mail(config: Config, to: str | None) -> str:
+    if not config.email and not config.url:
+        return "not needed. Without a login, the app serves this computer alone"
     if not config.email:
         raise Failed("there is no [auth.email] in the settings, so nobody can sign in")
     if not to:
         raise Failed("not tried. Add --mail-to with an address of your own")
     try:
-        SmtpMailer(config.email, config.url).try_out(to)
-    except (OSError, smtplib.SMTPException) as e:
+        mailer_for(config.email, config.url).try_out(to)
+    except ResendRefused as e:
+        raise Failed(str(e)) from None
+    except (OSError, smtplib.SMTPException, http.client.HTTPException) as e:
         raise Failed(f"{type(e).__name__}: {e}") from None
-    return f"{config.email.server} took a message to {to}. Look whether it arrived, and not under spam"
+    who = "Resend" if isinstance(config.email, Resend) else config.email.server
+    return f"{who} took a message to {to}. Look whether it arrived, and not under spam"
 
 
 def _get(connection: http.client.HTTPConnection) -> http.client.HTTPResponse:

@@ -16,9 +16,9 @@ from flask import Flask, Response, abort, g, make_response, redirect, render_tem
 from werkzeug.wrappers import Response as BaseResponse
 
 from frplatform import audit, plain, wording
-from frplatform.config import Config
+from frplatform.config import Config, Resend
 from frplatform.daemon import ENDED, Daemon, DaemonDown, DaemonError, HttpDaemon
-from frplatform.mail import AddressRefused, MailDown, Mailer, SmtpMailer
+from frplatform.mail import AddressRefused, MailDown, Mailer, mailer_for
 from frplatform.references import Opened, References, Version
 from frplatform.signin import CODE_SECONDS, SignIn, TooMany, Verdict, clean_address
 
@@ -108,7 +108,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     api: Daemon = daemon or HttpDaemon(config.daemon_url, config.daemon_token)
     references = References(config.data_dir)
     if config.email:
-        mailer = mailer or SmtpMailer(config.email, config.url)
+        mailer = mailer or mailer_for(config.email, config.url)
         signin = signin or SignIn(config.data_dir)
     else:
         signin = None  # Development: everything is open, and only this computer is served
@@ -151,7 +151,9 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     @app.context_processor
     def shared() -> dict[str, Any]:
         return {"login": signin is not None, "address": g.get("address"), "told": told_cookie in request.cookies,
-                "through": config.through, "site": config.url or request.host_url[:-1]}
+                "through": config.through,
+                "mailed_by": "Resend" if isinstance(config.email, Resend) else "",
+                "site": config.url or request.host_url[:-1]}
 
     @app.before_request
     def only_by_https() -> BaseResponse | None:

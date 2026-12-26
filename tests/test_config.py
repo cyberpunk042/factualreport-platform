@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from frplatform.config import Config, ConfigError, Mail, load
+from frplatform.app import create_app
+from frplatform.config import Config, ConfigError, Mail, Resend, load
+from tests.conftest import StandIn
 
 MAIL = '[auth.email]\nserver = "mail.example.org"\nfrom = "Site <no-reply@example.org>"\n'
 SITE = '[server]\nurl = "https://report.example.org"\n'
@@ -29,6 +31,8 @@ def test_the_example_works() -> None:
     '[server]\nurl = "http://report.example.org"\n' + MAIL,
     '[server]\nurl = "http://localhost"\nhost = "0.0.0.0"\n' + MAIL,
     '[server]\nurl = "https://report.example.org/app"\n' + MAIL,
+    SITE + '[auth.email]\nresend_key = "re_1"', SITE + '[auth.email]\nresend_key = "key"\nfrom = "a@example.org"',
+    SITE + MAIL + 'resend_key = "re_1"',  # Which of the two?
     SITE + 'proxy = "*"\n' + MAIL,
     '[server]\nthrough = "Cloudflare"', SITE + 'through = " "\n' + MAIL,
 ])
@@ -51,3 +55,17 @@ def test_a_site_with_login(tmp_path: Path) -> None:
     assert config.email == Mail("mail.example.org", "Site <no-reply@example.org>", user="me", password="secret-word")
     assert config.behind_proxy
     assert "secret-word" not in repr(config)
+
+
+def test_resend_needs_only_its_key(tmp_path: Path) -> None:
+    file = tmp_path / "config.toml"
+    file.write_text(SITE + '[auth.email]\nresend_key = "re_secret"\nfrom = "Site <no-reply@example.org>"\n')
+    config = load(file)
+    assert config.email == Resend("re_secret", "Site <no-reply@example.org>") and "re_secret" not in repr(config)
+
+
+def test_the_page_says_who_sends_the_message(tmp_path: Path) -> None:
+    for mail in (Resend("re_1", "no-reply@example.org"), Mail("mail.example.org", "no-reply@example.org")):
+        app = create_app(Config(url="https://report.example.org", data_dir=tmp_path, email=mail), StandIn())
+        page = app.test_client().get("/write", base_url="https://report.example.org").get_data(as_text=True)
+        assert ("Resend sends the message for us" in page) is isinstance(mail, Resend) and "about a day" in page

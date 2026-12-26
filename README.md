@@ -66,7 +66,13 @@ frplatform
 Settings: copy [`config.example.toml`](config.example.toml) and start with `frplatform --config config.toml`. If other people
 use the computer, turn on `[auth]` in the daemon's settings and put the same token under `[daemon]` here.
 
-## Let others in
+## Install it on a server
+
+```bash
+sudo deploy/install.sh --apply
+```
+
+This installs the whole platform, the Engine included, starts it on <http://127.0.0.1:8080>, and makes a report to prove it. With an address, `https://report.example.org --tunnel`, it becomes a site behind a Cloudflare tunnel.
 
 **New to this? Follow [the tutorial](docs/TUTORIAL.md),** which also shows the command line and the live view of the daemon.
 

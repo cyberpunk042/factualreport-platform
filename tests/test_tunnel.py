@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -16,7 +17,7 @@ from frplatform import check as checking
 from frplatform.app import create_app
 from frplatform.check import Failed, _site, _tunnel
 from frplatform.cli import _proxy
-from frplatform.config import Config, Mail
+from frplatform.config import Config, Mail, load
 from frplatform.signin import SignIn
 from tests.conftest import StandIn, serving
 
@@ -106,11 +107,22 @@ def test_the_log_of_the_tunnel(monkeypatch: pytest.MonkeyPatch, said: str, good:
             _tunnel()
 
 
-def test_the_installer_writes_who_passes_texts_on() -> None:
+@pytest.mark.parametrize(("url", "tunnel", "through", "key"), [
+    ("https://report.example.org", 1, "Cloudflare", "re_1"), ("https://report.example.org", 0, "", ""),
+    ("", 0, "", ""),
+])
+def test_the_installer_writes_settings_that_the_app_understands(
+    tmp_path: Path, url: str, tunnel: int, through: str, key: str
+) -> None:
     text = (DEPLOY / "install.sh").read_text()
-    start = text.index('[server]\nurl = "$URL"')
-    part = text[start:text.index("[daemon]", start)]
-    for tunnel, expected in (("1", True), ("0", False)):
-        script = f'set -euo pipefail\nURL=https://report.example.org; TUNNEL={tunnel}\ncat <<EOF\n{part}EOF\n'
-        made = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout  # noqa: S603, S607
-        assert ('\nthrough = "Cloudflare" ' in made) is expected and 'url = "https://report.example.org"\n' in made
+    start = text.index("    {\n      printf '[server]")
+    part = text[start:text.index('} > "$CONFIG_DST"', start)]
+    script = (f'set -euo pipefail\nURL="{url}"; TUNNEL={tunnel}; PORT=8090; TOKEN=secret; KEY="{key}"\n'
+              'FROM=a@example.org; DOMAIN="${URL#https://}"\n'
+              f'{part}}}\n')
+    made = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout  # noqa: S603, S607
+    settings = tmp_path / "config.toml"
+    settings.write_text(re.sub(r"^# (?=\[|\w+ = )", "", made, flags=re.MULTILINE).replace('""', '"re_later"'))
+    config = load(settings)
+    assert (config.url, config.port, config.through, config.daemon_token) == (url, 8090, through, "secret")
+    assert (config.email is not None) is bool(url)

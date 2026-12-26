@@ -103,7 +103,7 @@ def test_it_says_what_does_not_work(tmp_path: Path, server: tuple[Box, Any],  # 
     daemon.problem = DaemonDown("ConnectionRefusedError")
     assert not check(Config(data_dir=tmp_path), daemon, None)
     said = capsys.readouterr().out
-    assert "ok      storage" in said and "Does fr-web run?" in said and "nobody can sign in" in said
+    assert "ok      storage" in said and "Does fr-web run?" in said and "serves this computer alone" in said
 
 
 def test_not_as_root(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
