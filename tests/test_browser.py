@@ -103,8 +103,8 @@ def test_a_line_marks_its_sentences_and_back(page: Page) -> None:
     assert page.url.endswith("/example")  # Without a new page
     line.click()
     expect(page.locator(".on")).to_have_count(0)
-    page.locator("#a5").click()
-    expect(page.locator("article .on:visible")).to_have_count(2)  # One sentence, two lines
+    page.locator("#a9").click()
+    expect(page.locator("article .on:visible")).to_have_count(3)  # The sentence, what was said in it, and its quotation
     page.locator("#observed_events-2 .from").focus()
     page.keyboard.press("Enter")
     expect(page.locator("#a4")).to_have_class("on")

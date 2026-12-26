@@ -1,557 +1,566 @@
 {
- "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating completely went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came.",
- "report": {
-  "format_version": "1.6",
-  "status": "success",
-  "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Robert Dunphy (Reporter's landlord)\n    • Claire Ostrowski\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: January 19th, 2024\n    Date: Jan 19\n    Time: 5 PM\n    Time: 11 PM\n\n  INCIDENT LOCATION: 78 Alderton Road\n  SECONDARY LOCATIONS:\n    • Cambridge\n\n  OTHER IDENTIFIERS:\n    Employee Id: DPL-0088\n    Phone number: 937-555-0142\n    Case number: CHA-24-0063\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • The heating went out.\n  • Reporter called Robert Dunphy at 937-555-0142.\n  • Reporter contacted the building manager, a thin woman with red hair.\n\nDENIALS (as stated by Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.\n\n  ABOUT OTHERS:\n    • Dunphy never showed up.\n    • Nobody came.\n\nREPORTED CLAIMS (as told to Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What other people told the Reporter, in the Reporter's words. Not verified.\n\n  AS TOLD:\n    • His brother, a big guy with a beard who I've seen loitering in the parking lot …\n    • Dunphy said he sent a repairman.\n\nSAID WITH A RESERVATION\n──────────────────────────────────────────────────────────────────────\nℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,\n   not how likely it is.\n\n  POSSIBLE, CONDITIONAL OR EXPECTED:\n    • \"Dunphy would come by by 5 PM that day\"\n\n  NOT CLEAR HOW IT IS MEANT:\n    • \"I have emails dated Jan 19, 20, and 21 proving I reported the heat\"\n\nOBSERVED EVENTS (FOLLOW-UP ACTIONS)\n──────────────────────────────────────────────────────────────────────\n  • The next day Reporter contacted the building manager, a thin woman with red hair named Claire Ostrowski.\n\nSENTENCES WITHOUT A LISTED EVENT\n──────────────────────────────────────────────────────────────────────\nℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.\nℹ️ Every other sentence is in another section. Of a sentence that tells several acts, some may\n   still be missing there. Compare the report with the narrative at its end.\nℹ️ Sentences: 4. In Reporter's own words, by reason:\n\n  [NTNRT was not sure enough to list its event]\n    - \"My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.\"\n    - \"I live at 78 Alderton Road, Apt 3C, in Cambridge.\"\n  [NTNRT saw no event in it]\n    - \"Her employee ID at Dunphy Properties LLC is DPL-0088.\"\n    - \"My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.\"\n\nREPORTER DESCRIPTIONS (CHARACTERIZATIONS)\n──────────────────────────────────────────────────────────────────────\n⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:\n\n  • Dunphy is a slumlord and his brother is a thug.\n\nQUOTES (SPEAKER UNRESOLVED)\n──────────────────────────────────────────────────────────────────────\n  ⚠️ The narrative does not name who said these:\n\n  • \"owe more.\" (speaker given only as \"brother\")\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nℹ️ In neutral wording, like the narrative below.\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks\n  │ I live at 78 Alderton Road, Apt 3C, in Cambridge\n  │ [January 19th, 2024] On January 19th, 2024, the heating went out and it was 12 degrees outside\n  │ I called him at 937-555-0142 and he told me to buy space heaters\n  │\n  ┌─── NEXT DAY (Day 1) ───\n  │\n  │ [The next day] The next day I contacted the building manager, a thin woman with red hair named …\n  │ Ostrowski said Dunphy would come by 5 PM that day\n  │ [11 PM] His brother, a big guy with a beard who I've seen loitering in the parking lot …\n  │ Dunphy said he sent a repairman\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 8 events\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nMy landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is described as a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came.\n\n══════════════════════════════════════════════════════════════════════",
-  "sections": [
-   {
-    "id": "parties",
-    "title": "PARTIES",
-    "items": [
-     {
-      "text": "Reporter",
-      "group": "incident_participants"
-     },
-     {
-      "text": "Robert Dunphy",
-      "group": "incident_participants",
-      "note": "Reporter's landlord",
-      "said_in": [
-       1,
-       7,
-       8,
-       10,
-       13
-      ]
-     },
-     {
-      "text": "Claire Ostrowski",
-      "group": "incident_participants",
-      "said_in": [
-       5,
-       7
-      ]
-     }
-    ]
-   },
-   {
-    "id": "reference_data",
-    "title": "REFERENCE DATA",
-    "items": [
-     {
-      "text": "January 19th, 2024",
-      "group": "date",
-      "said_in": [
-       3
-      ]
-     },
-     {
-      "text": "Jan 19",
-      "group": "date",
-      "said_in": [
-       12
-      ]
-     },
-     {
-      "text": "5 PM",
-      "group": "time",
-      "said_in": [
-       7
-      ]
-     },
-     {
-      "text": "11 PM",
-      "group": "time",
-      "said_in": [
-       9
-      ]
-     },
-     {
-      "text": "78 Alderton Road",
-      "group": "location",
-      "said_in": [
-       2
-      ]
-     },
-     {
-      "text": "Cambridge",
-      "group": "location",
-      "said_in": [
-       2,
-       11
-      ]
-     },
-     {
-      "text": "DPL-0088",
-      "group": "employee_id",
-      "said_in": [
-       6
-      ]
-     },
-     {
-      "text": "937-555-0142",
-      "group": "other",
-      "note": "Phone number",
-      "said_in": [
-       4
-      ]
-     },
-     {
-      "text": "CHA-24-0063",
-      "group": "other",
-      "note": "Case number",
-      "said_in": [
-       11
-      ]
-     }
-    ]
-   },
-   {
-    "id": "observed_events",
-    "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
-    "items": [
-     {
-      "text": "The heating went out.",
-      "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
-      "said_in": [
-       3
-      ]
-     },
-     {
-      "text": "Reporter called Robert Dunphy at 937-555-0142.",
-      "sentence": "I called him at 937-555-0142 and he told me to buy space heaters.",
-      "said_in": [
-       4
-      ]
-     },
-     {
-      "text": "Reporter contacted the building manager, a thin woman with red hair.",
-      "sentence": "The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski.",
-      "said_in": [
-       5
-      ]
-     }
-    ]
-   },
-   {
-    "id": "denials",
-    "title": "DENIALS (as stated by Reporter)",
-    "items": [
-     {
-      "text": "Dunphy never showed up.",
-      "group": "about_others",
-      "certainty": "denied",
-      "said_in": [
-       8
-      ]
-     },
-     {
-      "text": "Nobody came.",
-      "group": "about_others",
-      "certainty": "denied",
-      "said_in": [
-       14
-      ]
-     }
-    ]
-   },
-   {
-    "id": "reported_claims",
-    "title": "REPORTED CLAIMS (as told to Reporter)",
-    "items": [
-     {
-      "text": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
-      "certainty": "reported",
-      "said_in": [
-       9
-      ]
-     },
-     {
-      "text": "Dunphy said he sent a repairman.",
-      "certainty": "reported",
-      "said_in": [
-       13
-      ]
-     }
-    ]
-   },
-   {
-    "id": "reservations",
-    "title": "SAID WITH A RESERVATION",
-    "items": [
-     {
-      "text": "Dunphy would come by by 5 PM that day",
-      "sentence": "Ostrowski said Dunphy would come by by 5 PM that day.",
-      "certainty": "possible",
-      "said_in": [
-       7
-      ]
-     },
-     {
-      "text": "I have emails dated Jan 19, 20, and 21 proving I reported the heat",
-      "certainty": "unclear",
-      "said_in": [
-       12
-      ]
-     }
-    ]
-   },
-   {
-    "id": "follow_up_events",
-    "title": "OBSERVED EVENTS (FOLLOW-UP ACTIONS)",
-    "items": [
-     {
-      "text": "The next day Reporter contacted the building manager, a thin woman with red hair named Claire Ostrowski.",
-      "said_in": [
-       5
-      ]
-     }
-    ]
-   },
-   {
-    "id": "excerpts",
-    "title": "SENTENCES WITHOUT A LISTED EVENT",
-    "items": [
-     {
-      "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
-      "note": "NTNRT was not sure enough to list its event",
-      "said_in": [
-       1
-      ]
-     },
-     {
-      "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
-      "note": "NTNRT was not sure enough to list its event",
-      "said_in": [
-       2
-      ]
-     },
-     {
-      "text": "Her employee ID at Dunphy Properties LLC is DPL-0088.",
-      "note": "NTNRT saw no event in it",
-      "said_in": [
-       6
-      ]
-     },
-     {
-      "text": "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
-      "note": "NTNRT saw no event in it",
-      "said_in": [
-       11
-      ]
-     }
-    ]
-   },
-   {
-    "id": "unresolved_events",
-    "title": "SENTENCES WITHOUT A LISTED EVENT",
-    "items": [
-     {
-      "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
-      "note": "not_listed",
-      "said_in": [
-       1
-      ]
-     },
-     {
-      "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
-      "note": "not_listed",
-      "said_in": [
-       2
-      ]
-     },
-     {
-      "text": "Her employee ID at Dunphy Properties LLC is DPL-0088.",
-      "note": "no_event",
-      "said_in": [
-       6
-      ]
-     },
-     {
-      "text": "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
-      "note": "no_event",
-      "said_in": [
-       11
-      ]
-     }
-    ]
-   },
-   {
-    "id": "descriptions",
-    "title": "REPORTER DESCRIPTIONS (CHARACTERIZATIONS)",
-    "items": [
-     {
-      "text": "Dunphy is a slumlord and his brother is a thug.",
-      "said_in": [
-       10
-      ]
-     }
-    ]
-   },
-   {
-    "id": "quotes_unresolved",
-    "title": "QUOTES (SPEAKER UNRESOLVED)",
-    "items": [
-     {
-      "text": "owe more.",
-      "note": "speaker given only as \"brother\"",
-      "said_in": [
-       9
-      ]
-     }
-    ]
-   },
-   {
-    "id": "timeline",
-    "title": "RECONSTRUCTED TIMELINE",
-    "items": [
-     {
-      "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks",
-      "group": "day_0",
-      "said_in": [
-       1
-      ]
-     },
-     {
-      "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge",
-      "group": "day_0",
-      "said_in": [
-       2
-      ]
-     },
-     {
-      "text": "On January 19th, 2024, the heating went out and it was 12 degrees outside",
-      "group": "day_0",
-      "when": "January 19th, 2024",
-      "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
-      "said_in": [
-       3
-      ]
-     },
-     {
-      "text": "I called him at 937-555-0142 and he told me to buy space heaters",
-      "group": "day_0",
-      "said_in": [
-       4
-      ]
-     },
-     {
-      "text": "The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski",
-      "group": "day_1",
-      "when": "The next day",
-      "said_in": [
-       5
-      ]
-     },
-     {
-      "text": "Ostrowski said Dunphy would come by 5 PM that day",
-      "group": "day_1",
-      "said_in": [
-       7
-      ]
-     },
-     {
-      "text": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
-      "group": "day_1",
-      "when": "11 PM",
-      "said_in": [
-       9
-      ]
-     },
-     {
-      "text": "Dunphy said he sent a repairman",
-      "group": "day_1",
-      "said_in": [
-       13
-      ]
-     }
-    ]
-   },
-   {
-    "id": "narrative",
-    "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
-    "items": [
-     {
-      "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is described as a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came."
-     }
-    ]
-   }
-  ],
-  "sentences": [
-   "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
-   "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
-   "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
-   "I called him at 937-555-0142 and he told me to buy space heaters.",
-   "The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski.",
-   "Her employee ID at Dunphy Properties LLC is DPL-0088.",
-   "Ostrowski said Dunphy would come by by 5 PM that day.",
-   "Dunphy never showed up.",
-   "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
-   "Dunphy is a slumlord and his brother is a thug.",
-   "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
-   "I have emails dated Jan 19, 20, and 21 proving I reported the heat.",
-   "Dunphy said he sent a repairman.",
-   "Nobody came."
-  ],
-  "changes": [
-   {
-    "text": "completely",
-    "replacement": "",
-    "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside."
-   },
-   {
-    "text": "",
-    "replacement": "described as",
-    "sentence": "Dunphy is a slumlord and his brother is a thug."
-   }
-  ],
-  "diagnostics": [
-   {
-    "level": "info",
-    "code": "ACTOR_UNRESOLVED",
-    "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_PRESERVE",
-    "message": "Preserve date expressions: 'January 19th, 2024'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_STRIP",
-    "message": "Strip certainty adverbs: 'completely'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_REMOVE",
-    "message": "Remove 'completely' when used emphatically: 'completely'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_GROUP",
-    "message": "Assign to AFTERMATH group for subsequent events: 'The next day'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_CONTEXT",
-    "message": "Detect ordering markers (first, next, finally): 'next'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_DISQUALIFY",
-    "message": "Disqualify next-day events (follow-up): 'The next day'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_CONTEXT",
-    "message": "Detect hour-only times (3 PM, 11 AM): '5 PM'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_PRESERVE",
-    "message": "Preserve direct quotes verbatim: '\"owe more.\"'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_PRESERVE",
-    "message": "Preserve direct quotes verbatim: '\"owe more.\"'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_CONTEXT",
-    "message": "Detect hour-only times (3 PM, 11 AM): '11 PM'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_DETECT",
-    "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_DETECT",
-    "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_REFRAME",
-    "message": "Attribute a label put on a person: 'thug'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_GROUP",
-    "message": "Assign to OFFICIAL group for record numbers: 'case number'"
-   },
-   {
-    "level": "info",
-    "code": "POLICY_GROUP",
-    "message": "Assign to OFFICIAL group for complaint/report language: 'reported'"
-   }
-  ],
-  "record": {
-   "request_id": "6969cb9a-28fb-4aa8-a6e3-f9feb80aaf3b",
-   "made_at": "2026-12-26T02:09:49.158776+00:00",
-   "versions": {
-    "engine": "0.11.0",
-    "ntnrt": "0.11.0",
-    "rules": "2.0",
-    "result_format": "1.6",
-    "spacy": "3.8.21",
-    "language_model": "en_core_web_sm 3.8.0",
-    "pipeline": "1"
-   },
-   "code": "sha256:43d31a286f313f91b58746cfa805fc9c7d95a6c063add6821c029e6cc61c81c1",
-   "rules": {
-    "profile": "law_enforcement",
-    "fingerprint": "sha256:5c39d253217c6daaccd88e1dea8d87c8a1a3efd5d8cca6020dbd2751d09b1358"
-   },
-   "options": {
-    "profile": "law_enforcement",
-    "mode": "report",
-    "selection": "strict",
-    "clean_report": false,
-    "details": "inline",
-    "rephrase": null,
-    "ai_review": "off",
-    "ai_review_model": null,
-    "pipeline_version": "1"
-   },
-   "input": "sha256:b0471bb65147641aec557c70389e149e056900b5bcbbca2808c681413c9b2572",
-   "steps": [
-    "normalize",
-    "segment",
-    "tag_spans",
-    "annotate_context",
-    "classify_statements",
-    "decompose",
-    "tag_epistemic",
-    "attribute_statements",
-    "classify_atomic",
-    "link_provenance",
-    "extract_identifiers",
-    "extract_entities",
-    "extract_events",
-    "classify_events",
-    "resolve_quotes",
-    "extract_items",
-    "build_ir",
-    "resolve_coreference",
-    "resolve_actors",
-    "build_enhanced_timeline",
-    "group_statements",
-    "classify_evidence",
-    "evaluate_policy",
-    "find_witnesses",
-    "select",
-    "augment_ir",
-    "render",
-    "render_structured",
-    "safety_scrub",
-    "cleanup_punctuation",
-    "package"
-   ],
-   "writing_models": []
-  },
-  "metadata": {}
- }
+  "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating completely went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came.",
+  "report": {
+    "format_version": "1.6",
+    "status": "success",
+    "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Robert Dunphy (Reporter's landlord)\n    • Claire Ostrowski\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: January 19th, 2024\n    Date: Jan 19\n    Time: 5 PM\n    Time: 11 PM\n\n  INCIDENT LOCATION: 78 Alderton Road\n  SECONDARY LOCATIONS:\n    • Cambridge\n\n  OTHER IDENTIFIERS:\n    Employee Id: DPL-0088\n    Phone number: 937-555-0142\n    Case number: CHA-24-0063\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • The heating went out.\n  • Reporter called Robert Dunphy at 937-555-0142.\n\nDENIALS (as stated by Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.\n\n  ABOUT OTHERS:\n    • Dunphy never showed up.\n    • Nobody came.\n\nREPORTED CLAIMS (as told to Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What other people told the Reporter, in the Reporter's words. Not verified.\n\n  AS TOLD:\n    • Dunphy said he sent a repairman.\n\nSAID WITH A RESERVATION\n──────────────────────────────────────────────────────────────────────\nℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,\n   not how likely it is.\n\n  SAID BY SOMEBODY:\n    • \"I pay rent early\" (\"demanding\")\n\n  POSSIBLE, CONDITIONAL OR EXPECTED:\n    • \"Dunphy would come by by 5 PM that day\"\n\n  NOT CLEAR HOW IT IS MEANT:\n    • \"I have emails dated Jan 19, 20, and 21 proving I reported the heat\"\n\nOBSERVED EVENTS (FOLLOW-UP ACTIONS)\n──────────────────────────────────────────────────────────────────────\n  • The next day Reporter contacted the building manager, a thin woman with red hair named Claire Ostrowski.\n\nSENTENCES WITHOUT A LISTED EVENT\n──────────────────────────────────────────────────────────────────────\nℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.\nℹ️ Every other sentence is in another section. Of a sentence that tells several acts, some may\n   still be missing there. Compare the report with the narrative at its end.\nℹ️ Sentences: 5. In Reporter's own words, by reason:\n\n  [NTNRT was not sure enough to list its event]\n    - \"My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.\"\n    - \"I live at 78 Alderton Road, Apt 3C, in Cambridge.\"\n    - “His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"”\n  [NTNRT saw no event in it]\n    - \"Her employee ID at Dunphy Properties LLC is DPL-0088.\"\n    - \"My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.\"\n\nREPORTER DESCRIPTIONS (CHARACTERIZATIONS)\n──────────────────────────────────────────────────────────────────────\n⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:\n\n  • Dunphy is a slumlord and his brother is a thug.\n\nQUOTES (SPEAKER UNRESOLVED)\n──────────────────────────────────────────────────────────────────────\n  ⚠️ The narrative does not name who said these:\n\n  • \"owe more.\" (speaker given only as \"brother\")\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nℹ️ In neutral wording, like the narrative below.\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks\n  │ I live at 78 Alderton Road, Apt 3C, in Cambridge\n  │ [January 19th, 2024] On January 19th, 2024, the heating went out and it was 12 degrees outside\n  │ I called him at 937-555-0142 and he told me to buy space heaters\n  │\n  ┌─── NEXT DAY (Day 1) ───\n  │\n  │ [The next day] The next day I contacted the building manager, a thin woman with red hair named …\n  │ Ostrowski said Dunphy would come by 5 PM that day\n  │ [11 PM] His brother, a big guy with a beard who I've seen loitering in the parking lot …\n  │ Dunphy said he sent a repairman\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 8 events\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nMy landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is described as a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came.\n\n══════════════════════════════════════════════════════════════════════",
+    "sections": [
+      {
+        "id": "parties",
+        "title": "PARTIES",
+        "items": [
+          {
+            "text": "Reporter",
+            "group": "incident_participants"
+          },
+          {
+            "text": "Robert Dunphy",
+            "group": "incident_participants",
+            "note": "Reporter's landlord",
+            "said_in": [
+              1,
+              7,
+              8,
+              10,
+              13
+            ]
+          },
+          {
+            "text": "Claire Ostrowski",
+            "group": "incident_participants",
+            "said_in": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reference_data",
+        "title": "REFERENCE DATA",
+        "items": [
+          {
+            "text": "January 19th, 2024",
+            "group": "date",
+            "said_in": [
+              3
+            ]
+          },
+          {
+            "text": "Jan 19",
+            "group": "date",
+            "said_in": [
+              12
+            ]
+          },
+          {
+            "text": "5 PM",
+            "group": "time",
+            "said_in": [
+              7
+            ]
+          },
+          {
+            "text": "11 PM",
+            "group": "time",
+            "said_in": [
+              9
+            ]
+          },
+          {
+            "text": "78 Alderton Road",
+            "group": "location",
+            "said_in": [
+              2
+            ]
+          },
+          {
+            "text": "Cambridge",
+            "group": "location",
+            "said_in": [
+              2,
+              11
+            ]
+          },
+          {
+            "text": "DPL-0088",
+            "group": "employee_id",
+            "said_in": [
+              6
+            ]
+          },
+          {
+            "text": "937-555-0142",
+            "group": "other",
+            "note": "Phone number",
+            "said_in": [
+              4
+            ]
+          },
+          {
+            "text": "CHA-24-0063",
+            "group": "other",
+            "note": "Case number",
+            "said_in": [
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "id": "observed_events",
+        "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
+        "items": [
+          {
+            "text": "The heating went out.",
+            "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
+            "said_in": [
+              3
+            ]
+          },
+          {
+            "text": "Reporter called Robert Dunphy at 937-555-0142.",
+            "sentence": "I called him at 937-555-0142 and he told me to buy space heaters.",
+            "said_in": [
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "id": "denials",
+        "title": "DENIALS (as stated by Reporter)",
+        "items": [
+          {
+            "text": "Dunphy never showed up.",
+            "group": "about_others",
+            "certainty": "denied",
+            "said_in": [
+              8
+            ]
+          },
+          {
+            "text": "Nobody came.",
+            "group": "about_others",
+            "certainty": "denied",
+            "said_in": [
+              14
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reported_claims",
+        "title": "REPORTED CLAIMS (as told to Reporter)",
+        "items": [
+          {
+            "text": "Dunphy said he sent a repairman.",
+            "certainty": "reported",
+            "said_in": [
+              13
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reservations",
+        "title": "SAID WITH A RESERVATION",
+        "items": [
+          {
+            "text": "I pay rent early",
+            "note": "demanding",
+            "sentence": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
+            "certainty": "reported",
+            "said_in": [
+              9
+            ]
+          },
+          {
+            "text": "Dunphy would come by by 5 PM that day",
+            "sentence": "Ostrowski said Dunphy would come by by 5 PM that day.",
+            "certainty": "possible",
+            "said_in": [
+              7
+            ]
+          },
+          {
+            "text": "I have emails dated Jan 19, 20, and 21 proving I reported the heat",
+            "certainty": "unclear",
+            "said_in": [
+              12
+            ]
+          }
+        ]
+      },
+      {
+        "id": "follow_up_events",
+        "title": "OBSERVED EVENTS (FOLLOW-UP ACTIONS)",
+        "items": [
+          {
+            "text": "The next day Reporter contacted the building manager, a thin woman with red hair named Claire Ostrowski.",
+            "said_in": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "id": "excerpts",
+        "title": "SENTENCES WITHOUT A LISTED EVENT",
+        "items": [
+          {
+            "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
+            "note": "NTNRT was not sure enough to list its event",
+            "said_in": [
+              1
+            ]
+          },
+          {
+            "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
+            "note": "NTNRT was not sure enough to list its event",
+            "said_in": [
+              2
+            ]
+          },
+          {
+            "text": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
+            "note": "NTNRT was not sure enough to list its event",
+            "said_in": [
+              9
+            ]
+          },
+          {
+            "text": "Her employee ID at Dunphy Properties LLC is DPL-0088.",
+            "note": "NTNRT saw no event in it",
+            "said_in": [
+              6
+            ]
+          },
+          {
+            "text": "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
+            "note": "NTNRT saw no event in it",
+            "said_in": [
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "id": "unresolved_events",
+        "title": "SENTENCES WITHOUT A LISTED EVENT",
+        "items": [
+          {
+            "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
+            "note": "not_listed",
+            "said_in": [
+              1
+            ]
+          },
+          {
+            "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
+            "note": "not_listed",
+            "said_in": [
+              2
+            ]
+          },
+          {
+            "text": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
+            "note": "not_listed",
+            "said_in": [
+              9
+            ]
+          },
+          {
+            "text": "Her employee ID at Dunphy Properties LLC is DPL-0088.",
+            "note": "no_event",
+            "said_in": [
+              6
+            ]
+          },
+          {
+            "text": "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
+            "note": "no_event",
+            "said_in": [
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "id": "descriptions",
+        "title": "REPORTER DESCRIPTIONS (CHARACTERIZATIONS)",
+        "items": [
+          {
+            "text": "Dunphy is a slumlord and his brother is a thug.",
+            "said_in": [
+              10
+            ]
+          }
+        ]
+      },
+      {
+        "id": "quotes_unresolved",
+        "title": "QUOTES (SPEAKER UNRESOLVED)",
+        "items": [
+          {
+            "text": "owe more.",
+            "note": "speaker given only as \"brother\"",
+            "said_in": [
+              9
+            ]
+          }
+        ]
+      },
+      {
+        "id": "timeline",
+        "title": "RECONSTRUCTED TIMELINE",
+        "items": [
+          {
+            "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks",
+            "group": "day_0",
+            "said_in": [
+              1
+            ]
+          },
+          {
+            "text": "I live at 78 Alderton Road, Apt 3C, in Cambridge",
+            "group": "day_0",
+            "said_in": [
+              2
+            ]
+          },
+          {
+            "text": "On January 19th, 2024, the heating went out and it was 12 degrees outside",
+            "group": "day_0",
+            "when": "January 19th, 2024",
+            "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
+            "said_in": [
+              3
+            ]
+          },
+          {
+            "text": "I called him at 937-555-0142 and he told me to buy space heaters",
+            "group": "day_0",
+            "said_in": [
+              4
+            ]
+          },
+          {
+            "text": "The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski",
+            "group": "day_1",
+            "when": "The next day",
+            "said_in": [
+              5
+            ]
+          },
+          {
+            "text": "Ostrowski said Dunphy would come by 5 PM that day",
+            "group": "day_1",
+            "said_in": [
+              7
+            ]
+          },
+          {
+            "text": "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
+            "group": "day_1",
+            "when": "11 PM",
+            "said_in": [
+              9
+            ]
+          },
+          {
+            "text": "Dunphy said he sent a repairman",
+            "group": "day_1",
+            "said_in": [
+              13
+            ]
+          }
+        ]
+      },
+      {
+        "id": "narrative",
+        "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
+        "items": [
+          {
+            "text": "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks. I live at 78 Alderton Road, Apt 3C, in Cambridge. On January 19th, 2024, the heating went out and it was 12 degrees outside. I called him at 937-555-0142 and he told me to buy space heaters. The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski. Her employee ID at Dunphy Properties LLC is DPL-0088. Ostrowski said Dunphy would come by by 5 PM that day. Dunphy never showed up. His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\" Dunphy is a slumlord and his brother is described as a thug. My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063. I have emails dated Jan 19, 20, and 21 proving I reported the heat. Dunphy said he sent a repairman. Nobody came."
+          }
+        ]
+      }
+    ],
+    "sentences": [
+      "My landlord, Robert Dunphy, has been ignoring my maintenance requests for weeks.",
+      "I live at 78 Alderton Road, Apt 3C, in Cambridge.",
+      "On January 19th, 2024, the heating completely went out and it was 12 degrees outside.",
+      "I called him at 937-555-0142 and he told me to buy space heaters.",
+      "The next day I contacted the building manager, a thin woman with red hair named Claire Ostrowski.",
+      "Her employee ID at Dunphy Properties LLC is DPL-0088.",
+      "Ostrowski said Dunphy would come by by 5 PM that day.",
+      "Dunphy never showed up.",
+      "His brother, a big guy with a beard who I've seen loitering in the parking lot, hammered on my door at night around 11 PM demanding I pay rent early because he said I \"owe more.\"",
+      "Dunphy is a slumlord and his brother is a thug.",
+      "My tenant hotline case number with the Cambridge Housing Authority is CHA-24-0063.",
+      "I have emails dated Jan 19, 20, and 21 proving I reported the heat.",
+      "Dunphy said he sent a repairman.",
+      "Nobody came."
+    ],
+    "changes": [
+      {
+        "text": "completely",
+        "replacement": "",
+        "sentence": "On January 19th, 2024, the heating completely went out and it was 12 degrees outside."
+      },
+      {
+        "text": "",
+        "replacement": "described as",
+        "sentence": "Dunphy is a slumlord and his brother is a thug."
+      }
+    ],
+    "diagnostics": [
+      {
+        "level": "info",
+        "code": "ACTOR_UNRESOLVED",
+        "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_PRESERVE",
+        "message": "Preserve date expressions: 'January 19th, 2024'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_STRIP",
+        "message": "Strip certainty adverbs: 'completely'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_REMOVE",
+        "message": "Remove 'completely' when used emphatically: 'completely'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_GROUP",
+        "message": "Assign to AFTERMATH group for subsequent events: 'The next day'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_CONTEXT",
+        "message": "Detect ordering markers (first, next, finally): 'next'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_DISQUALIFY",
+        "message": "Disqualify next-day events (follow-up): 'The next day'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_CONTEXT",
+        "message": "Detect hour-only times (3 PM, 11 AM): '5 PM'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_PRESERVE",
+        "message": "Preserve direct quotes verbatim: '\"owe more.\"'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_PRESERVE",
+        "message": "Preserve direct quotes verbatim: '\"owe more.\"'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_CONTEXT",
+        "message": "Detect hour-only times (3 PM, 11 AM): '11 PM'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_DETECT",
+        "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_DETECT",
+        "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_REFRAME",
+        "message": "Attribute a label put on a person: 'thug'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_GROUP",
+        "message": "Assign to OFFICIAL group for record numbers: 'case number'"
+      },
+      {
+        "level": "info",
+        "code": "POLICY_GROUP",
+        "message": "Assign to OFFICIAL group for complaint/report language: 'reported'"
+      }
+    ],
+    "record": {
+      "request_id": "7632fc7a-924b-4843-9ea4-52472a661224",
+      "made_at": "2026-12-26T13:48:12.065146+00:00",
+      "versions": {
+        "engine": "0.12.0",
+        "ntnrt": "0.12.0",
+        "rules": "2.0",
+        "result_format": "1.6",
+        "spacy": "3.8.21",
+        "language_model": "en_core_web_sm 3.8.0",
+        "pipeline": "1"
+      },
+      "code": "sha256:694fa911475faa92041d60567585adacfee5d5022c94699dbd16bb78bbb5e6fe",
+      "rules": {
+        "profile": "law_enforcement",
+        "fingerprint": "sha256:5c39d253217c6daaccd88e1dea8d87c8a1a3efd5d8cca6020dbd2751d09b1358"
+      },
+      "options": {
+        "profile": "law_enforcement",
+        "mode": "report",
+        "selection": "strict",
+        "clean_report": false,
+        "details": "inline",
+        "rephrase": null,
+        "ai_review": "off",
+        "ai_review_model": null,
+        "pipeline_version": "1"
+      },
+      "input": "sha256:b0471bb65147641aec557c70389e149e056900b5bcbbca2808c681413c9b2572",
+      "steps": [
+        "normalize",
+        "segment",
+        "tag_spans",
+        "annotate_context",
+        "classify_statements",
+        "decompose",
+        "tag_epistemic",
+        "attribute_statements",
+        "classify_atomic",
+        "link_provenance",
+        "extract_identifiers",
+        "extract_entities",
+        "extract_events",
+        "classify_events",
+        "resolve_quotes",
+        "extract_items",
+        "build_ir",
+        "resolve_coreference",
+        "resolve_actors",
+        "build_enhanced_timeline",
+        "group_statements",
+        "classify_evidence",
+        "evaluate_policy",
+        "find_witnesses",
+        "select",
+        "augment_ir",
+        "render",
+        "render_structured",
+        "safety_scrub",
+        "cleanup_punctuation",
+        "package"
+      ],
+      "writing_models": []
+    },
+    "metadata": {}
+  }
 }
