@@ -36,7 +36,7 @@ def test_the_gaps_come_before_the_report(client: FlaskClient, daemon: StandIn) -
     daemon.data = report(**FULL)
     page = client.get(send(client).location)
     said = words(page)
-    assert said.index("4 sentences could not be listed as events") < said.index("He grabbed Reporter.")
+    assert said.index("4 sentences could not be listed as events, or not in full") < said.index("He grabbed Reporter.")
     assert "2 sentences state something that we cannot verify" in said
     for id in re.findall(r'<li><a href="#(\w+)">', page.get_data(as_text=True)):
         assert f'<section id="{id}" class="card">' in page.get_data(as_text=True)

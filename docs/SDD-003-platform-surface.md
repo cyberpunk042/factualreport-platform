@@ -167,7 +167,7 @@ report.
 
 ### Gaps
 
-A report starts with "Before you rely on it": how many sentences could not be listed as events, how many state something that
+A report starts with "Before you rely on it": how many sentences could not be listed as events, or not in full, how many state something that
 cannot be verified, and links to both. A report without such entries does not get called complete. What the program misses without
 noticing is said at the end of every report.
 

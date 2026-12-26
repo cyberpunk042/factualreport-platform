@@ -44,7 +44,7 @@ SECTIONS: dict[str, tuple[str, str]] = {
                      "In these sentences the writer states something as fact that we cannot verify. They are listed "
                      "so that nobody repeats it as fact by mistake. This says nothing about who is right."),
     "excerpts": ("What we could not list as an event",
-                 "We found no clear event in these sentences. They may still hold one, so please read them."),
+                 "We found no clear event in these sentences, or not all that they tell. Please read them."),
     "not_analyzed": ("Sentences in another language", "We did not work on these. They are word for word."),
     "original_wording": ("Words we replaced or left out",
                          "So that you can see what changed. These are not all changed words."),
@@ -74,6 +74,7 @@ GAPS = {
     "NTNRT saw no event in it": "We saw no event in these",
     "NTNRT did not recognize who did what": "We did not recognize who did what",
     "NTNRT was not sure enough to list its event": "We were not sure enough of the event",
+    "one act of it is listed, but it tells more": "We listed a part of these, but they tell more",
     "contains an accusation or a judgment": "These accuse or judge, so we do not list them as events",
     "does not say who is meant": "These do not say who is meant",
     "not a full sentence": "These are not full sentences",
@@ -242,7 +243,8 @@ def caution(made: list[Section]) -> list[tuple[str, str]]:
     by_id = {s.id: s for s in made}
     told = []
     for id, one, many in (
-        ("excerpts", "1 sentence could not be listed as an event", "{} sentences could not be listed as events"),
+        ("excerpts", "1 sentence could not be listed as an event, or not in full",
+         "{} sentences could not be listed as events, or not in full"),
         ("please_check", "1 sentence states something that we cannot verify",
          "{} sentences state something that we cannot verify"),
         ("unclear_events", "1 event leaves open who or what is meant", "{} events leave open who or what is meant"),
