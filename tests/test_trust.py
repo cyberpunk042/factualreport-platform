@@ -39,7 +39,7 @@ def test_the_gaps_come_before_the_report(client: FlaskClient, daemon: StandIn) -
     assert said.index("4 sentences could not be listed as events") < said.index("He grabbed Reporter.")
     assert "2 sentences state something that we cannot verify" in said
     for id in re.findall(r'<li><a href="#(\w+)">', page.get_data(as_text=True)):
-        assert f'<section id="{id}">' in page.get_data(as_text=True)
+        assert f'<section id="{id}" class="card">' in page.get_data(as_text=True)
     assert said.count("We saw no event in these") == 1
     assert "A reason from a later version" in said
 
@@ -103,8 +103,8 @@ def test_saved_files_can_be_told_apart_and_do_not_give_the_address_away(client: 
 
 def test_the_page_warns_that_a_browser_prints_the_address(client: FlaskClient) -> None:
     address = send(client).location
-    assert "Headers and footers" in words(client.get(address))
-    assert "lets others change the report" in words(client.get(address))
+    assert "Headers and footers" in words(client.get(address + "/1/save"))
+    assert "lets others change the report" in words(client.get(address + "/1/save"))
 
 
 def test_the_names_page_says_what_was_not_replaced(client: FlaskClient, daemon: StandIn) -> None:
@@ -127,14 +127,14 @@ def test_the_names_page_says_what_was_not_replaced(client: FlaskClient, daemon: 
 
 
 def test_what_to_expect_is_said_once(client: FlaskClient) -> None:
-    first = client.get("/").get_data(as_text=True)
+    first = client.get("/write").get_data(as_text=True)
     assert '<section class="expect">' in first and "you accept what is said" in first
-    said = words(client.get("/"))
+    said = words(client.get("/write"))
     for promise in ("tone and your wording will not be kept", "the program makes mistakes", "change your text",
                     "do not check, confirm or support"):  # FactualReport.md §6
         assert promise in said
     send(client)
-    later = client.get("/").get_data(as_text=True)
+    later = client.get("/write").get_data(as_text=True)
     assert '<details class="expect"><summary>What to expect</summary>' in later
     assert "you accept what is said" in later
 
@@ -153,6 +153,8 @@ def test_what_the_pages_must_not_be() -> None:
     assert len(files) > 15
     for file in files:
         code = file.read_text(encoding="utf-8")
-        for never in ("beforeunload", "Approve", "Reject", "localStorage", "analytics", "assistant", "http://",
+        for never in ("beforeunload", "Approve", "Reject", "analytics", "assistant", "http://",
                       "//cdn"):
             assert never not in code, (file.name, never)
+        # One file may remember, and only for those who tick the box. See SDD-004
+        assert ("localStorage" in code) == (file.name == "memory.js"), file.name

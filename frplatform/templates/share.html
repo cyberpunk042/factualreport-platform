@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Share this report · FactualReport{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
+{% block main %}
+{% set found = view.found %}
+<a class="back" href="{{ to(view, 'report') }}">Back to the report</a>
+<h1>Share this report</h1>
+{% if found.reader %}
+<section class="panel reference" id="others">
+{% if found.shared %}{% set number, form = found.shared %}
+<h2>Address of the copy with {{ "labels" if form == "separate" else "names" }}</h2>
+<p><code>{{ site ~ url_for('report', reference=found.reader) }}</code></p>
+<p>Whoever has it can read version {{ number }} of the report and see how it was made. It opens no other version, no list of names, and not the text as you handed it in. Nothing can be changed with it.{% if number < view.versions[-1].number %} <b>There is a newer version.</b> To share that one, close this address and make another.{% endif %}</p>
+<p><a href="{{ url_for('report', reference=view.reference, number=number, as=form) }}">See it as others do</a></p>
+{% if gone %}<p>We delete what it opens by ourselves around {{ gone }}.</p>{% endif %}
+{% else %}
+<h2>The address for others</h2>
+<p><code>{{ site ~ url_for('report', reference=found.reader) }}</code></p>
+<p>It was made before you could choose. It opens every version of the report as it is, with names or labels, and will open later ones too. It does not open the text as you handed it in, or the list of names.</p>
+{% endif %}
+<form method="post" action="{{ url_for('sharing', reference=view.reference, number=view.number) }}">
+<p>Did it reach the wrong person, or do you want to share something else? <button name="address" value="close">Close this address</button></p>
+<p>It then stops working at once and for good. What somebody has already saved or printed stays with them.</p>
+</form>
+</section>
+{% else %}
+<p class="lead" id="others">There is no address for others at the moment. Nobody but you can open the report.</p>
+<form method="post" action="{{ url_for('sharing', reference=view.reference, number=view.number) }}">
+<fieldset><legend>What others see</legend>
+<div class="choices">
+<label class="choice"><input type="radio" name="names" value="separate"{% if names == "separate" %} checked{% endif %}>
+<span><b>Labels instead of names</b><br>“Person 1 never showed up.” Places and numbers are replaced too. You get a separate list of who and what that is.</span></label>
+<label class="choice"><input type="radio" name="names" value="keep"{% if names == "keep" %} checked{% endif %}>
+<span><b>With names</b><br>“Dunphy never showed up.” For people who need to know who is meant.</span></label>
+</div></fieldset>
+<section class="notice"><h2>Before you share</h2>
+<ul><li><b>The report quotes your sentences word for word.</b> So others can read what you wrote, sentence by sentence.</li>
+<li>With labels, dates, vehicles and how people look stay: “a thin woman with red hair” can still show who is meant.</li>
+<li>The program can miss a name. Look at the copy first.</li></ul></section>
+<div class="actions"><button class="main" formaction="{{ url_for('look_as_others', reference=view.reference, number=view.number) }}">See it as others will</button>
+<button name="address" value="new">Make an address for others</button></div>
+<p class="small">The program makes the other form in a second run. That takes about as long as the first one, and some lines can be worded a little differently.</p>
+</form>
+{% endif %}
+{% endblock %}

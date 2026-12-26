@@ -61,6 +61,8 @@ sudo /opt/src/ntnrt/scripts/install_platform.sh --apply
 sudo systemctl enable --now redis-server fr-platform fr-web
 ```
 
+**Decide where “Leave quickly” leads.** Every page but the first has this button. It opens Wikipedia unless you name another everyday page under `[server]` in `/etc/factualreport-web/config.toml`, for example `leave_to = "https://weather.example.org/"`.
+
 **Decide now how long reports stay.** By default they stay until their writers delete them. To delete them by themselves, set `delete_automatically = true` and the number of days in `/etc/factualreport/config.toml`, then run `sudo systemctl restart fr-platform fr-web`. The pages tell people so.
 
 ## 3. The web app

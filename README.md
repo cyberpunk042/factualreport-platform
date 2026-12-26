@@ -6,9 +6,12 @@ It does not verify accounts and does not judge anybody. **It is pre-alpha: a per
 
 ## What works
 
-Bits P1 to P3 and P5 of [SDD-003](docs/SDD-003-platform-surface.md): write, sign in with a code by email, watch, read, download, and
-come back with a reference. See why the report says what it says and which sentence each line comes from, change the text, and compare the versions. Names can be replaced by labels, with a separate list of who they are. The writer can close the address that was shared, and delete everything. All of it works without
-JavaScript.
+Bits P1 to P3 and P5 of [SDD-003](docs/SDD-003-platform-surface.md), with the screens of [SDD-004](docs/SDD-004-ui-ux.md): write, sign in with a code by email, watch, read, download, and
+come back with a reference. The report stands beside the account: choose a line and see its sentences, or the other way round. See why the report says what it says, change the text, and compare the versions.
+
+Nothing is shared until the writer makes an address for others. It opens one version, with labels in place of names or with the names, and the writer can look at it first, close it, and delete everything.
+
+All of this works without JavaScript. Only the drafts and the list "My reports" need it: they are kept in the browser, and only if the person ticks a box.
 
 Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it
 runs on and refuses any other address.
@@ -55,8 +58,6 @@ use the computer, turn on `[auth]` in the daemon's settings and put the same tok
 
 **[docs/SERVER.md](docs/SERVER.md) takes you from an empty server to a site** with https, codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
 
-**[docs/SDD-004-ui-ux.md](docs/SDD-004-ui-ux.md) is the proposal for the full UI/UX.** It is not built yet.
-
 If your web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
 about visitors, and make sure that only it can reach the app. Take [`deploy/nginx.conf`](deploy/nginx.conf) as a pattern: **both logs must be off.**
 
@@ -76,8 +77,9 @@ says whether the two still fit.
 
 ## Good to know
 
-- **A report has two addresses.** The writer's opens everything, their own text and the names included. The other is for
-  sharing: it shows the report and how it was made, and changes nothing.
+- **A report has up to two addresses.** The writer's opens everything, their own text and the names included. The other is for
+  sharing: it shows the version that was shared and how it was made, and changes nothing. Addresses from before 0.9.0 still open every version.
+- **A copy with labels is a second run of the Engine**, so some lines can be worded a little differently.
 - **Labels do not hide everything.** Dates, vehicles and how people look stay in the report, and names can be missed.
 - The address of a report is the key to it. The app keeps it out of its log, and a proxy in front of it must too, in its error log as well.
 - **The writer can delete a report** with its text and names, and close the address that was shared. What happened when stays in the
@@ -89,3 +91,4 @@ says whether the two still fit.
   report_retention_days = 30
   delete_automatically = true
   ```
+- The fonts, Public Sans and Source Serif 4, are under the SIL Open Font License. It lies beside them in `frplatform/static/fonts`.

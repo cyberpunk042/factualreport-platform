@@ -1,5 +1,7 @@
 # SDD-003 — The Platform's Real Surface: a web app, passwordless, designed around what the platform is for
 
+> **Since web app 0.9.0, [SDD-004](SDD-004-ui-ux.md) says how the pages look, how sharing works and what a browser may remember. Where the two differ, SDD-004 holds.**
+>
 > Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bits P1 to P3
 > and P5 are built, P4 (SMS) is not. The operator judged P1's walk (§7) and started P2 the same day ("Start P2 login").
 > What came after the bits is in §0.5 to §0.8.

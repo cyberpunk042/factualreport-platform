@@ -14,9 +14,8 @@ from frplatform.app import create_app
 from frplatform.check import check
 from frplatform.config import Config
 from frplatform.daemon import API, DaemonDown, HttpDaemon
-from frplatform.references import for_reading
 from tests.conftest import LOG, PROGRESS, REPORT
-from tests.test_pages import send, words
+from tests.test_pages import send, share, words
 
 TEXT = (
     "Officer Greg Hanson, badge number 4821, grabbed me on Elm Street on Monday. "
@@ -67,20 +66,38 @@ def test_the_audit_and_a_revision(site: FlaskClient) -> None:
     assert "I did not resist. What the writer says did not happen" in how
     assert "He is a liar." in how.partition("what the report made of it")[2]
     lines = site.get(address).get_data(as_text=True)
-    assert lines.count("From sentence") >= 5 and '/1/how#s2">2</a>' in lines
+    assert lines.count("From sentence") >= 5 and ">From sentence 2</a>" in lines
     form = site.get(f"{address}/revise").get_data(as_text=True)
-    assert TEXT in form and 'value="separate" checked' in form
+    assert TEXT in form and 'name="names" value="separate"' in form
     changed = TEXT.replace("grabbed me", "held me")
     data = {"text": changed, "names": "separate", "revises": address.removeprefix("/r/")}
     assert site.post("/reports", data=data).location == address
     finish(site, address)
     changes = site.get(f"{address}/2/changes").get_data(as_text=True)
     assert "<del>grabbed</del>" in changes and "<ins>held</ins>" in changes
-    reader = for_reading(address.removeprefix("/r/"))
-    for page in (f"/r/{reader}", f"/r/{reader}/2/changes", f"/r/{reader}/1/how", f"/r/{reader}/2/report.json"):
-        shown = site.get(page).get_data(as_text=True)
+    reader = share(site, address, "separate", 2)
+    assert site.get(f"{reader}/1").status_code == 404
+    for page in (reader, f"{reader}/2", f"{reader}/2/how", f"{reader}/2/report.json", f"{reader}/2/save"):
+        answer = site.get(page)
+        assert answer.status_code == 200, page
+        shown = answer.get_data(as_text=True)
         for name in ("Hanson", "4821", "Elm Street", address):
             assert name not in shown, (page, name)
+
+
+def test_a_report_with_names_is_shared_with_labels(site: FlaskClient) -> None:
+    address = send(site, TEXT).location
+    assert "Hanson" in finish(site, address)
+    reader = share(site, address, "separate")
+    page = finish(site, reader)  # The second run
+    assert "Officer 1 grabbed Reporter on Place 1." in page
+    for path in ("", "/1", "/1/how", "/1/report.txt", "/1/report.json", "/1/save", "?show=details", "?show=account"):
+        answer = site.get(reader + path)
+        assert answer.status_code == 200, path
+        for name in ("Hanson", "4821", "Elm Street", address):
+            assert name not in answer.get_data(as_text=True), (path, name)
+    assert "Hanson" in words(site.get(f"{address}/1/names"))  # And the writer can look up who it is
+    assert "Hanson" in words(site.get(address))
 
 
 def test_names_stay_if_asked(site: FlaskClient) -> None:

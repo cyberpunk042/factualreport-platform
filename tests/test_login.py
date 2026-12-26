@@ -111,7 +111,7 @@ def keeps_the_text(answer: TestResponse) -> bool:
 
 
 def test_the_wall_is_at_submitting_not_at_the_door(browser: FlaskClient, daemon: StandIn, post: Post) -> None:
-    assert "mail you a code" in words(browser.get("/"))
+    assert "mail you a code" in words(browser.get("/write"))
     wall = submit(browser)
     assert "Your email address" in words(wall) and keeps_the_text(wall)
     asked = ask(browser)
@@ -164,8 +164,8 @@ def test_a_revision_passes_the_wall_too(site: Flask, browser: FlaskClient, post:
 
 
 def test_back_to_the_text(browser: FlaskClient) -> None:
-    page = browser.post("/", data={"text": TEXT, "names": "separate"}).get_data(as_text=True)
-    assert "\n\nHe grabbed &lt;my&gt; arm." in page and 'value="separate" checked' in page
+    page = browser.post("/write", data={"text": TEXT, "names": "separate"}).get_data(as_text=True)
+    assert "\n\nHe grabbed &lt;my&gt; arm." in page and 'name="names" value="separate"' in page
 
 
 def test_the_text_survives_a_daemon_that_is_away(browser: FlaskClient, post: Post, daemon: StandIn) -> None:

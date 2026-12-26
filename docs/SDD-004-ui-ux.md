@@ -1,12 +1,14 @@
 # SDD-004: the full UI/UX
 
-**Status: proposal, 2026-12-26. Nothing of it is built yet.** The operator decides on the direction (§6).
+**Status: approved by the operator and built, 2026-12-26 (web app 0.9.0).** §9 says what was built and where it differs from the proposal.
 
 > "lets refocus on the platform... we are merely started... I need a full UI/UX" (operator, 2026-12-26)
+>
+> "Build this design" (operator, 2026-12-26)
 
 A clickable design of every screen exists as a private artifact of the operator, "FactualReport platform design". It holds a real report of Engine 0.11.0 about an invented case. [SDD-003](SDD-003-platform-surface.md) still says what the platform is for. This document says how it looks and works.
 
-## 1. What is wrong today
+## 1. What was wrong before
 
 Looked at on 2026-12-26 with a report on an account of 13 sentences with labels:
 
@@ -61,7 +63,9 @@ Only summaries and excerpts of these were read, not the full papers.
 3. **Reports have no names.** "Heating, January 2024" is typed by the writer. Where it is kept depends on decision 2 in §6.
 4. **Everything has to work without JavaScript,** as now. Then choosing a line loads the page again with the sentences marked. It also has to keep the dark theme, the print layout, and the rule that no other site is contacted, so the fonts are served by us.
 
-## 6. Decisions for the operator
+## 6. Decisions
+
+The operator approved the direction with "Build this design". Questions 2 to 4 were built as proposed here.
 
 | # | Question | Proposal |
 |---|---|---|
@@ -83,6 +87,34 @@ Each step can be used on its own.
 
 ## 8. Not known yet
 
-- How the design looks on a phone. It is made for one, but was only looked at in a window 1200 pixels wide.
-- How side by side works with a very long account. The example has 14 sentences; the limit is 100,000 characters.
-- Whether people understand it. No person but the operator has seen it.
+- **Whether people understand it.** No person but the operator has seen it.
+- Whether side by side helps with very long accounts. A text of 40,000 characters (498 sentences) opens in 0.15 seconds, but nobody has worked with one. The limit of 100,000 characters was not tried.
+- How it looks on real phones and in browsers other than Chromium.
+
+## 9. As built
+
+**The report.** Every line that comes from the account has a link to its sentences. A small script does the same without loading the page again. The report is one document with one view shown at a time; on paper all views come one after the other.
+
+**In the whole account, each sentence has the number of its source** only if every sentence of the report fits its number. Otherwise the text stands there without numbers. A wrong source would be worse than none.
+
+**Sharing.**
+
+| Rule | How |
+|---|---|
+| Nothing is shared by itself | A new report has no address for others until its writer makes one |
+| An address opens one version in one form | Labels or names. Later versions are not shared by themselves |
+| The other form is a second run | Made when the writer looks at it or shares it, from the text that the daemon keeps. While it runs, others see a waiting page and no names |
+| A copy that fails is not replaced by the other form | It can be made again, and the failed one is deleted |
+| Addresses from before 0.9.0 keep working as they did | They open every version as it is. The page for sharing says so |
+| Deleting takes the copies too | They hold the text as well |
+
+**What a browser remembers.** Drafts, the addresses of reports, and the names that the writer gives them, in `localStorage`. The box is off at first, nothing is sent to the server, and "Forget everything in this browser" clears it. A test makes sure that no other file of the app stores anything.
+
+**Different from the proposal:**
+
+- The sentence numbers in the report's lines show when the mouse is over a line, when it is chosen, on a phone, and without a script. Else there would be no way to choose a line there.
+- "Versions" became "What changed", and appears once there are two versions.
+- The choice of names before writing is gone. A report that was made with labels before 0.9.0 keeps them in its next version.
+- The page for writing says what "Leave quickly" cannot do.
+
+**Checked on 2026-12-26,** in Chromium with the real daemon and Engine 0.11.0: the whole way from writing to deleting; signing in with a stand-in for the mail server; 16 pages in light and dark at 1300, 390 and 320 pixels, without sideways scrolling and without a finding of the accessibility checker axe; paper; choosing a line without JavaScript. The scripts in the browser have no tests in CI: only the pages and what the server does are tested there.

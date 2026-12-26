@@ -1,0 +1,7 @@
+{# The writer's address. Without it there is no way back to the report #}
+<section class="panel reference screen" id="own">
+<h2>{% if view.writer %}Your own address{% else %}The address of this report{% endif %}</h2>
+<p><code>{{ site ~ url_for('report', reference=view.reference) }}</code></p>
+{% if view.writer %}<p>Keep it to come back. It is the only way to your report. It also opens your own text and the names, and lets you change or delete everything, so give it to nobody.</p>
+{% else %}<p>Anybody who has it can read the report.</p>{% endif %}
+</section>

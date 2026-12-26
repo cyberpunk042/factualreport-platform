@@ -1,0 +1,15 @@
+{# The top of every page about one report #}
+{% macro head(title, view, tabs) %}
+<div class="head">
+<div class="title"><div><h1>{% if view.writer %}<span class="screen" id="name">{{ title }}</span><span class="print">Report</span>{% else %}{{ title }}{% endif %}</h1>
+{{ caller() }}</div>
+{% if view.writer %}<div class="actions"><a class="button" href="{{ url_for('revise', reference=view.reference) }}">Change my text</a>
+<a class="button" href="{{ to(view, 'save') }}">Save or delete</a>
+<a class="button main" href="{{ to(view, 'share') }}">Share</a></div>
+{% elif view.form %}<div class="actions"><a class="button main" href="{{ url_for('share', reference=view.reference, number=view.number, names=view.form) }}">Back to sharing</a></div>
+{% elif view.example %}<div class="actions"><a class="button main" href="{{ url_for('start') }}">Write my own</a></div>
+{% else %}<div class="actions"><a class="button" href="{{ to(view, 'save') }}">Save</a></div>{% endif %}
+</div>
+<div><nav class="tabs" aria-label="Views of the report">{% for name, address, here in tabs %}<a href="{{ address }}"{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav></div>
+</div>
+{% endmacro %}

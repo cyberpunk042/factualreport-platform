@@ -6,14 +6,20 @@
 <title>{% block title %}FactualReport{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+<script src="{{ url_for('static', filename='memory.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
 <body>
-<header class="top"><a href="{{ url_for('start') }}">FactualReport</a>
-<a class="back" href="{{ url_for('come_back') }}">Come back to a report</a>
-{% if address %}<form method="post" action="{{ url_for('sign_out') }}"><span>{{ address }}</span> <button type="submit" class="plain">Sign out</button></form>{% endif %}
+<header class="top">
+<a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="">FactualReport</a>
+<nav aria-label="Main">
+<a href="{{ url_for('mine') }}"{% if request.endpoint == "mine" %} aria-current="page"{% endif %}>My reports</a>
+<a href="{{ url_for('start') }}"{% if request.endpoint == "start" %} aria-current="page"{% endif %}>New report</a>
+</nav>
+{% if request.endpoint != "home" %}<a class="button" id="leave" rel="noreferrer" href="{{ leave_to }}">Leave quickly</a>{% endif %}
+{% if address %}<form class="who" method="post" action="{{ url_for('sign_out') }}"><span>{{ address }}</span> <button type="submit" class="plain">Sign out</button></form>{% endif %}
 </header>
-<main>{% block main %}{% endblock %}</main>
+<main class="{% block kind %}{% endblock %}"{% block data %}{% endblock %}>{% block main %}{% endblock %}</main>
 <footer class="bottom">
 <p>FactualReport puts accounts into neutral words. It does not verify them and does not judge anybody.</p>
 {% if not login %}<p class="dev">Development version without login. It serves this computer only.</p>{% endif %}

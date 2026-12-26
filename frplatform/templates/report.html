@@ -1,65 +1,74 @@
 {% extends "base.html" %}
-{% block title %}Your report · FactualReport{% endblock %}
-{% block head %}<script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
+{% from "_head.html" import head %}
+{% block title %}{% if view.example %}An example report{% elif view.writer %}Your report{% else %}Report{% endif %} · FactualReport{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='report.js') }}" defer></script>
+<script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
+{% block kind %}full{% endblock %}
+{% block data %}{% if view.writer %} data-own="{{ view.reference }}"{% endif %}{% endblock %}
+{% macro source(id, line, show_now) %}{% if line.said_in %} <a class="from" href="{{ to(view, 'report', show=show_now, line=id, _anchor=id) }}"{% if id in marked %} aria-current="true"{% endif %}>From sentence{% if line.said_in | length > 1 %}s{% endif %} {{ line.said_in | join(", ") }}</a>
+{% if id in marked and account %}<span class="here"><b>From the account</b>{% for n in line.said_in %}{{ account[n - 1] }} {% endfor %}</span>{% endif %}{% endif %}{% endmacro %}
 {% block main %}
+{% call head("An example report" if view.example else "Your report" if view.writer else "Report", view, tabs) %}
+{% if view.example %}<p>The case and the people in it are invented. The report is what the program made of it.</p>
+{% elif view.form %}<p>This is what others see: {{ "labels instead of names" if view.form == "separate" else "the names as you wrote them" }}.{% if view.found.reader is none %} So far nobody but you can see it.{% endif %}</p>{% endif %}
+{% if view.versions | length > 1 %}<p>Version {{ view.number }} of {{ view.versions | length }}.
+{% if view.number < view.versions[-1].number %}<span class="screen"><b>There is a newer one.</b> <a href="{{ url_for('report', reference=view.reference) }}">Go to the newest</a></span>{% endif %}
+{% if before %}<a class="screen" href="{{ url_for('changes', reference=view.reference, number=view.number) }}">See what changed since version {{ before.number }}</a>{% endif %}</p>{% endif %}
+<p>Made on {{ report.record.made_at | moment }}.{% if view.writer %}<span class="screen"> Only your own address opens this page.{% set day = goes_on(view.job) %}{% if day %} We delete this version by ourselves around {{ day }}.{% endif %}</span>{% endif %}</p>
+{% endcall %}
+<div class="views">
+<div class="{{ 'two' if account and whole is none else 'one' }}">
 <article>
-<h1>Report</h1>
-{% if view.versions | length > 1 %}
-<p class="notice screen">Version {{ view.number }} of {{ view.versions | length }}.
-{% if view.number < view.versions[-1].number %}<b>There is a newer one.</b> <a href="{{ url_for('report', reference=view.reference) }}">Go to the newest</a>{% endif %}
-{% if before %}<a href="{{ url_for('changes', reference=view.reference, number=view.number) }}">See what changed since version {{ before.number }}</a>{% endif %}</p>
-{% endif %}
-<p class="small">{% if view.versions | length > 1 %}<span class="print">Version {{ view.number }} of {{ view.versions | length }}. </span>{% endif %}Made on {{ report.record.made_at | moment }}. {{ ABOUT }}</p>
-{% if separate %}
-<p class="notice">{{ LABELS }}
-{% if kept %}<b>These words stayed, but could be names: {{ kept }}.</b>{% endif %}
-{% if view.writer %}<a class="screen" href="{{ url_for('names', reference=view.reference, number=view.number) }}">See what the labels stand for</a>{% endif %}</p>
-{% endif %}
-{% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
-{% if caution %}
-<nav class="caution" aria-labelledby="caution">
-<h2 id="caution">Before you rely on it</h2>
+{% for page, sections in ({"report": sections} if whole is not none else pages).items() %}
+{% set show_now = none if page == "report" else page %}
+<div class="view{% if page != show and whole is none %} off{% endif %}">
+{% if page == "report" or loop.first %}
+<div class="notice"><p><b>{{ VERIFIED }}</b> {{ ABOUT }}</p>
+{% if caution %}<nav aria-labelledby="caution"><h2 id="caution">Before you rely on it</h2>
 <ul>{% for id, words in caution %}<li>{% if whole %}{{ words }}{% else %}<a href="#{{ id }}">{{ words }}</a>{% endif %}</li>
-{% endfor %}</ul>
-</nav>
+{% endfor %}</ul></nav>{% endif %}
+</div>
+{% if separate %}<p class="notice">{{ LABELS }}
+{% if kept %}<b>These words stayed, but could be names: {{ kept }}.</b>{% endif %}
+{% if view.writer %}<a class="screen" href="{{ url_for('names', reference=view.reference, number=view.number) }}">See what the labels stand for</a>{% endif %}</p>{% endif %}
+{% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
 {% endif %}
-{% if whole is not none %}
-<pre class="text">{{ whole }}</pre>
-{% else %}
-{% for section in sections %}
-<section id="{{ section.id }}">
+{% if whole is not none %}<div class="panel"><pre class="text">{{ whole }}</pre></div>
+{% else %}{% for section in sections %}
+<section id="{{ section.id }}" class="card">
 <h2>{{ section.title }}</h2>
 {% if section.note %}<p class="about">{{ section.note }}</p>{% endif %}
-{% if section.id == "narrative" %}
-{% for item in section["items"] %}<p class="account">{{ item.text }}</p>{% endfor %}
-{% else %}
-{% for heading, lines in section.groups %}
+{% if section.id == "narrative" and pieces %}
+<div class="account">{% for words, n in pieces %}{% if n %}<span class="said{% if n in said %} on{% endif %}" data-said="{{ n }}">{{ words }}<sup><a href="{{ to(view, 'report', show=show_now, sentence=n, _anchor='narrative') }}" aria-label="Sentence {{ n }}">{{ n }}</a></sup></span>{% else %}{{ words }}{% endif %}{% endfor %}</div>
+{% elif section.id == "narrative" %}{% for item in section["items"] %}<p class="account">{{ item.text }}</p>{% endfor %}
+{% else %}{% for heading, lines in section.numbered %}
 {% if heading %}<h3>{{ heading }}</h3>{% endif %}
-<ul>
-{% for line in lines %}
-<li>{% if line.lead %}<span class="when">{{ line.lead }}</span> {% endif %}{% for words, marked in line.parts %}{% if marked %}<b class="word">{{ words }}</b>{% else %}{{ words }}{% endif %}{% endfor %}{% for why in line.why %}<span class="why">{{ why }}</span>{% endfor %}{% if line.said_in %}<span class="why screen">From sentence{% if line.said_in | length > 1 %}s{% endif %} {% for n in line.said_in %}<a href="{{ url_for('how', reference=view.reference, number=view.number, _anchor='s%d' % n) }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</li>
+<ul class="{{ 'cards' if page == 'details' else 'lines' }}">
+{% for id, line in lines %}
+<li id="{{ id }}"{% if id in marked %} class="on"{% endif %}{% if line.said_in %} data-said="{{ line.said_in | join(' ') }}"{% endif %}>{% if line.lead %}<span class="when">{{ line.lead }}</span> {% endif %}{% for words, about in line.parts %}{% if about %}<b class="word">{{ words }}</b>{% else %}{{ words }}{% endif %}{% endfor %}{% for why in line.why %}<span class="why">{{ why }}</span>{% endfor %}{{ source(id, line, show_now) }}</li>
 {% endfor %}
 </ul>
-{% endfor %}
-{% endif %}
+{% endfor %}{% endif %}
 </section>
+{% endfor %}{% endif %}
+</div>
 {% endfor %}
-{% endif %}
-<section class="limits">
+<section class="panel">
 <p>{{ LIMITS }}{% if view.writer %} <span class="screen">Please compare the report with <a href="{{ url_for('text', reference=view.reference, number=view.number) }}">what you wrote</a>.</span>{% endif %}</p>
+{% if not view.example %}<p class="screen">Is something wrong or unclear? <a href="{{ to(view, 'how') }}">See how this report was made</a>: which sentence each {{ "line" if report.sentences else "event" }} comes from, which words were changed, and what the program was unsure of.</p>{% endif %}
 <p class="print small">FactualReport, program {{ report.record.versions.ntnrt }}, {{ report.record.code }}</p>
 </section>
+{% if view.writer %}{% include "_own.html" %}{% endif %}
 </article>
-<section class="screen">
-<h2>Why does it say this?</h2>
-<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See how this report was made</a>: which sentence each {{ "line" if report.sentences else "event" }} comes from, which words were changed, and what the program was unsure of.</p>
-{% if view.writer %}
-<h2>Is something wrong?</h2>
-<p><a href="{{ url_for('revise', reference=view.reference) }}">Change your text</a>. You get a new version, and this one stays.</p>
+{% if account and whole is none %}
+<aside class="card beside" aria-labelledby="account">
+<h2 id="account">{% if view.writer %}Your account{% else %}The account{% endif %}</h2>
+<p class="about">Choose a line or a sentence to see what belongs together.{% if separate %} Names, places and numbers are replaced here too.{% endif %}</p>
+<ol>{% for sentence in account %}
+<li id="a{{ loop.index }}" data-said="{{ loop.index }}"{% if loop.index in said %} class="on"{% endif %}><a href="{{ to(view, 'report', show=none if show == 'report' else show, sentence=loop.index, _anchor='a%d' % loop.index) }}" aria-label="Sentence {{ loop.index }}">{{ loop.index }}</a><span>{{ sentence }}</span></li>
+{% endfor %}</ol>
+</aside>
 {% endif %}
-<h2>Save it</h2>
-<p>Print this page with your browser, or download it as <a href="{{ url_for('as_text', reference=view.reference, number=view.number) }}">text</a> or as <a href="{{ url_for('as_json', reference=view.reference, number=view.number) }}">data for other programs (JSON)</a>. The files do not hold the address of the report.</p>
-<p><b>Before you print:</b> turn off “Headers and footers” in the print window. Otherwise your browser can print the address of this page at the edge{% if view.writer %}, and yours lets others change the report{% endif %}.</p>
-{% include "_reference.html" %}
-</section>
+</div>
+</div>
 {% endblock %}

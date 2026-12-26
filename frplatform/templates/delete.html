@@ -7,7 +7,7 @@
 <ul>
 <li>{% if versions | length > 1 %}All {{ versions | length }} versions of the report, and every text you sent for them{% else %}The report and the text you sent{% endif %}</li>
 <li>The list of names, if there is one</li>
-<li>Both addresses: yours and the one for others</li>
+<li>Every address: yours, and one that you gave to others</li>
 </ul>
 <h2>What stays</h2>
 <ul>
@@ -15,8 +15,8 @@
 <li>What others have already saved or printed</li>
 <li>Backups that the people who run this site may have made</li>
 </ul>
-<form method="post" action="{{ url_for('delete', reference=reference) }}">
-<button type="submit">Delete everything now</button>
-<a href="{{ url_for('report', reference=reference) }}">Keep it</a>
+<form method="post" id="delete" data-reference="{{ reference }}" action="{{ url_for('delete', reference=reference) }}">
+<div class="actions"><button type="submit" class="danger">Delete everything now</button>
+<a class="button" href="{{ url_for('report', reference=reference) }}">Keep it</a></div>
 </form>
 {% endblock %}

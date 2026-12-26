@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My reports · FactualReport{% endblock %}
+{% block data %} data-list{% endblock %}
+{% block main %}
+<h1>My reports</h1>
+<ul class="list" id="reports" hidden></ul>
+<p id="none">No reports are listed in this browser.<noscript> The list needs JavaScript. The address below works without it.</noscript></p>
+<p><a class="button main" href="{{ url_for('start') }}">New report</a></p>
+<h2>Open a report with its address</h2>
+<form method="post" action="{{ url_for('find') }}">
+<label class="label" for="reference">The address that you kept. The part after “/r/” is enough.</label>
+<div class="inline"><input class="field" id="reference" name="reference" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" required>
+<button type="submit">Open the report</button></div>
+</form>
+<p>If the address is lost, we cannot find your report for you: we do not store who wrote which one.</p>
+<h2>This list is only in this browser</h2>
+<p>It holds what you asked it to remember, and is never sent to us. Whoever uses this browser can open the reports in it. Taking one off the list does not delete the report.</p>
+<p id="forget" hidden><button type="button">Forget everything in this browser</button></p>
+{% endblock %}

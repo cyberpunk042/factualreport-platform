@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if view.writer %}Save or delete{% else %}Save{% endif %} · FactualReport{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
+{% block data %}{% if view.writer %} data-own="{{ view.reference }}"{% endif %}{% endblock %}
+{% block main %}
+<a class="back" href="{{ to(view, 'report') }}">Back to the report</a>
+<h1>{% if view.writer %}Save or delete{% else %}Save{% endif %}</h1>
+{% if view.writer %}<p class="lead">Files hold the report with {{ "labels" if view.version.names == "separate" else "names" }}. {% if labels and view.version.names != "separate" %}For the copy with labels, <a href="{{ url_for('save', reference=view.reference, number=view.number, as='separate') }}">save that one</a>.{% endif %}</p>{% endif %}
+<ul class="list">
+<li><div class="what"><b>On paper or as PDF</b><span>A clean copy without buttons, with page numbers. Open it, then print it with your browser.</span></div><a class="button" href="{{ to(view, 'report', _anchor='print') }}">Open to print</a></li>
+<li><div class="what"><b>As text</b><span>For an email or another document.</span></div><a class="button" href="{{ to(view, 'as_text') }}" aria-label="Download as text">Download</a></li>
+<li><div class="what"><b>As data (JSON)</b><span>For other programs, with the full record of how it was made.</span></div><a class="button" href="{{ to(view, 'as_json') }}" aria-label="Download as data">Download</a></li>
+{% if labels %}<li><div class="what"><b>What the labels stand for</b><span>Keep this apart from the report with labels. Together they name everybody.</span></div><a class="button" href="{{ url_for('names', reference=view.reference, number=view.number) }}">Open the list</a></li>{% endif %}
+{% if view.writer %}<li id="listed" hidden><div class="what"><b>In this browser</b><span role="status"></span></div><button type="button"></button></li>{% endif %}
+</ul>
+<p><b>Before you print:</b> turn off “Headers and footers” in the print window. Otherwise your browser can print the address of the page at the edge{% if view.writer or view.form %}, and yours lets others change the report{% endif %}. The files do not hold the address.</p>
+{% if not view.form %}{% include "_own.html" %}{% endif %}
+{% if view.writer %}
+<h2>Delete everything</h2>
+<p>This deletes your text, every version of the report, the list of names and every address. It cannot be undone.{% set day = goes_on(view.job) %}{% if day %} If you do nothing, we delete this version by ourselves around {{ day }}.{% endif %}</p>
+<a class="button" href="{{ url_for('ask_to_delete', reference=view.reference) }}">Delete everything</a>
+{% endif %}
+{% endblock %}

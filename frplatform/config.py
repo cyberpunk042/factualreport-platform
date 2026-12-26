@@ -49,6 +49,7 @@ class Config:
     port: int = 8080
     url: str = ""
     proxy: str = "127.0.0.1"
+    leave_to: str = "https://www.wikipedia.org/"
     email: Mail | None = None
     daemon_url: str = "http://127.0.0.1:8732"
     daemon_token: str = ""
@@ -59,6 +60,8 @@ class Config:
         self._check_who_can_reach_it()
         if not 0 < self.port < 65536:
             raise ConfigError(f"[server].port cannot be {self.port}")
+        if urlsplit(self.leave_to).scheme != "https" or not urlsplit(self.leave_to).hostname:
+            raise ConfigError(f"[server].leave_to is not an https address: {self.leave_to!r}")
         address = urlsplit(self.daemon_url)
         if address.scheme not in ("http", "https") or not address.hostname:
             raise ConfigError(f"[daemon].url is not an http address: {self.daemon_url!r}")
@@ -95,6 +98,7 @@ _KEYS: dict[tuple[str, str], tuple[str, type]] = {
     ("server", "port"): ("port", int),
     ("server", "url"): ("url", str),
     ("server", "proxy"): ("proxy", str),
+    ("server", "leave_to"): ("leave_to", str),
     ("daemon", "url"): ("daemon_url", str),
     ("daemon", "token"): ("daemon_token", str),
     ("store", "data_dir"): ("data_dir", str),

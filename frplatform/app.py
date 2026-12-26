@@ -7,8 +7,9 @@ import logging
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, TypeVar
 
 from flask import Flask, Response, abort, g, make_response, redirect, render_template, request, url_for
@@ -33,7 +34,8 @@ NO_CODE = ("We cannot send a code right now. Nothing was sent, and your text is 
 
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; "
-                               "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+                               "connect-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; "
+                               "frame-ancestors 'none'",
     # The address of a report is the key to it: no other site and no search engine may learn it
     "Referrer-Policy": "no-referrer",
     "X-Robots-Tag": "noindex, nofollow",
@@ -42,7 +44,8 @@ HEADERS = {
 
 
 # Said on the page, on paper and in the text file
-ABOUT = ("It restates one person's account. Nothing in it has been verified. “Reporter” is the person who wrote the "
+VERIFIED = "It restates one person's account. Nothing in it has been verified."
+ABOUT = ("“Reporter” is the person who wrote the "
          "account. “Allegedly” means that the writer says so. It expresses neither doubt nor confirmation.")
 LABELS = ("Names, places and numbers were replaced by labels. Dates, vehicles and how people look were not, and "
           "can still show who is meant. Names can also be missed. Read the report before you share it.")
@@ -61,7 +64,8 @@ class View:
     version: Version
     versions: list[Version]
     job: dict[str, Any]
-    reader: str | None  # The address for others, if the writer has not closed it
+    found: Opened
+    form: str | None = None  # The writer looks at it as others will: with names (keep) or labels (separate)
 
     @property
     def number(self) -> int:
@@ -70,6 +74,10 @@ class View:
     @property
     def job_id(self) -> str:
         return self.version.job_id
+
+    @property
+    def example(self) -> bool:
+        return not self.reference
 
 
 def if_kept(ask: Callable[[str], T], job_id: str) -> T | None:
@@ -138,7 +146,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         day = datetime.fromisoformat(job["finished_at"]) + timedelta(days=days)
         return f"{day.day} {day:%B %Y}"
 
-    app.jinja_env.globals.update(deletes_after=deletes_after, goes_on=goes_on)
+    app.jinja_env.globals.update(deletes_after=deletes_after, goes_on=goes_on, to=_to, leave_to=config.leave_to)
 
     @app.context_processor
     def shared() -> dict[str, Any]:
@@ -179,7 +187,39 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             (v for v in found.versions if v.number == number), None)
         if version is None:
             abort(404)
-        return View(reference, found.writer, version, found.versions, api.job(version.job_id), found.reader)
+        form = request.args.get("as")
+        if form is None:
+            return View(reference, found.writer, version, found.versions, api.job(version.job_id), found)
+        job_id = found.job(version, form) if found.writer and not writer else None
+        if job_id is None:
+            abort(404)
+        version = replace(version, job_id=job_id, names=form)
+        return View(reference, False, version, [version], api.job(job_id), found, form)
+
+    def labelled(reference: str, number: int) -> View:
+        """The version with labels, for the list of what they stand for."""
+        view = finished(reference, number, writer=True)
+        job_id = view.found.job(view.version, "separate") or view.job_id
+        view = replace(view, version=replace(view.version, job_id=job_id), job=api.job(job_id))
+        if view.job["status"] != "done":
+            abort(404)
+        return view
+
+    def make_copy(view: View, names: str) -> None:
+        """See to it that this version is there with names or with labels, as wanted."""
+        if names not in NAMES:
+            abort(400)
+        there = view.found.job(view.version, names)
+        if there and api.job(there)["status"] not in ("refused", "failed", "cancelled"):
+            return
+        job_id = api.submit(api.text(view.job_id), NAMES[names])
+        kept = references.copy(view.reference, view.number, names, job_id, instead_of=there)
+        if kept != job_id:  # A second click, or the report was deleted at this very moment
+            api.delete(job_id)
+        elif there:  # It came to nothing, but it holds the text
+            if_there(api.delete, there)
+        if kept is None:
+            abort(404)
 
     def finished(reference: str, number: int | None, writer: bool = False) -> View:
         view = look(reference, number, writer)
@@ -204,6 +244,20 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         return response
 
     @app.get("/")
+    def home() -> str:
+        return render_template("home.html")
+
+    example: dict[str, Any] = json.loads(Path(app.root_path, "example.json").read_text(encoding="utf-8"))["report"]
+
+    @app.get("/example")
+    def show_example() -> str:
+        """A report about an invented case, so that nobody has to write first to see what comes out."""
+        version = Version(1, "", example["record"]["made_at"], "keep")
+        view = View("", False, version, [version], {"status": "done", "finished_at": None}, Opened(False, [version]))
+        return render_template("report.html", view=view, before=None, **shown(view, example),
+                               **looked_at(view, example))
+
+    @app.get("/write")
     def start() -> str:
         return render_template("start.html", text="", names="keep", revises="", problem=None)
 
@@ -222,7 +276,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             opened(revises, writer=True)
         return {"text": text, "names": names, "revises": revises}
 
-    @app.post("/")
+    @app.post("/write")
     def edit() -> str:
         """Back from signing in to the text."""
         return render_template("start.html", **written(), problem=None)
@@ -299,7 +353,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     def sign_out() -> BaseResponse:
         if signin:
             signin.end(request.cookies.get(session_cookie, ""))
-        response = redirect(url_for("start"), 303)
+        response = redirect(url_for("home"), 303)
         drop_cookie(response, session_cookie)
         return response
 
@@ -332,9 +386,11 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         set_cookie(response, told_cookie, "1")
         return response
 
+    @app.get("/reports")
     @app.get("/return")
-    def come_back() -> str:
-        return render_template("return.html")
+    def mine() -> str:
+        """The list is made in the browser, from what only the browser knows."""
+        return render_template("mine.html")
 
     @app.post("/return")
     def find() -> BaseResponse:
@@ -353,16 +409,49 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             return render_template("waiting.html", view=view, progress=wording.progress(view.job))
         if view.job["status"] != "done":
             return render_template("no_report.html", view=view, before=version_before(view))
-        return render_template("report.html", view=view, before=version_before(view), **shown(view))
-
-    def shown(view: View) -> dict[str, Any]:
-        """A report as people read it: on the page, on paper and as a text file."""
         data = api.report(view.job_id)
-        made = wording.sections(data)
+        return render_template("report.html", view=view, before=version_before(view), **shown(view, data),
+                               **looked_at(view, data))
+
+    def looked_at(view: View, data: dict[str, Any]) -> dict[str, Any]:
+        """The parts of the report in this view, and what is marked in them and in the account beside them."""
+        pages = wording.views(wording.sections(data))
+        show = request.args.get("show", "report")
+        if show not in pages:
+            show = next(iter(pages), "report")
+        line, sentence = request.args.get("line", ""), request.args.get("sentence", type=int)
+        lines = {id: made.said_in for page in pages.values() for section in page
+                 for _, group in section.numbered for id, made in group}
+        if line in lines:
+            marked, said = {line}, set(lines[line])
+        else:
+            marked, said = {id for id, numbers in lines.items() if sentence in numbers}, {sentence or 0}
+        return {
+            "pages": pages, "show": show, "marked": marked, "said": said, "account": data.get("sentences") or [],
+            "pieces": audit.pieces(data), "tabs": tabs(view, show, data),
+        }
+
+    def tabs(view: View, current: str, data: dict[str, Any] | None) -> list[tuple[str, str, bool]]:
+        """Name, address and whether it is the page that is open."""
+        pages = wording.views(wording.sections(data)) if data and not wording.reworded(data) else {}
+        shows = [show for show in wording.VIEWS if show in pages] or ["report"]
+        made = [(wording.VIEWS[s][0], _to(view, "report", **({} if s == "report" else {"show": s})), s == current)
+                for s in shows]
+        if view.example:
+            return made
+        if version_before(view):
+            made.append(("What changed", _to(view, "changes"), current == "changes"))
+        return [*made, ("How it was made", _to(view, "how"), current == "how")]
+
+    def shown(view: View, data: dict[str, Any]) -> dict[str, Any]:
+        """A report as people read it: on the page, on paper and as a text file."""
+        # In the order of the page, on which what happened comes first
+        made = [section for page in wording.views(wording.sections(data)).values() for section in page]
         return {
             "report": data, "sections": made, "caution": wording.caution(made), "notes": wording.model_notes(data),
             "whole": data["text"] if wording.reworded(data) or not made else None,
             "kept": audit.could_be_names(data), "LIMITS": LIMITS, "LABELS": LABELS, "ABOUT": ABOUT,
+            "VERIFIED": VERIFIED,
             "separate": data["record"]["options"].get("details") == "separate",
         }
 
@@ -388,6 +477,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             notes=wording.model_notes(data) if data else [], reworded=wording.reworded(data) if data else False,
             story=audit.story(log_), steps=audit.steps(log_),
             states={v.number: api.job(v.job_id)["status"] for v in view.versions}, before=version_before(view),
+            tabs=tabs(view, "how", data),
         )
 
     @app.get("/r/<reference>/<int:number>/changes")
@@ -407,6 +497,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
             "changes.html", view=view, before=before, texts=texts, found=found, same=same,
             labels={r["record"]["options"].get("details") == "separate" for r in (old, new)},
             programs={r["record"]["code"] + r["record"]["rules"]["fingerprint"] for r in (old, new)},
+            tabs=tabs(view, "changes", new),
         )
 
     @app.get("/r/<reference>/<int:number>/text")
@@ -429,15 +520,46 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         return render_template("start.html", text=text or "", names=view.version.names or "separate",
                                revises=reference, problem=note)
 
-    @app.post("/r/<reference>/sharing")
-    def sharing(reference: str) -> BaseResponse:
-        """Close the address for others, or make a new one."""
-        opened(reference, writer=True)
-        wanted = request.form.get("address")
-        if wanted not in ("close", "new"):
+    @app.get("/r/<reference>/<int:number>/save")
+    def save(reference: str, number: int) -> str:
+        """Every way to keep it, the writer's address, and the way to delete it."""
+        view = finished(reference, number)
+        labels = view.found.job(view.version, "separate") if view.writer else None
+        return render_template("save.html", view=view,
+                               labels=labels is not None and api.job(labels)["status"] == "done")
+
+    @app.get("/r/<reference>/<int:number>/share")
+    def share(reference: str, number: int) -> str:
+        view = finished(reference, number, writer=True)
+        names = request.args.get("names", "separate")
+        gone = None
+        if view.found.shared:  # The copy has a day of its own
+            of = next(v for v in view.versions if v.number == view.found.shared[0])
+            job_id = view.found.job(of, view.found.shared[1])
+            gone = goes_on(api.job(job_id)) if job_id else None
+        return render_template("share.html", view=view, names=names if names in NAMES else "separate", gone=gone)
+
+    @app.post("/r/<reference>/<int:number>/copy")
+    def look_as_others(reference: str, number: int) -> BaseResponse:
+        """Before anything is shared, the writer sees what others would see."""
+        view = finished(reference, number, writer=True)
+        names = request.form.get("names", "")
+        make_copy(view, names)
+        return redirect(url_for("report", reference=reference, number=number, **dict[str, Any]({"as": names})), 303)
+
+    @app.post("/r/<reference>/<int:number>/sharing")
+    def sharing(reference: str, number: int) -> BaseResponse:
+        """Close the address for others, or make one that opens this version."""
+        wanted, names = request.form.get("address"), request.form.get("names", "")
+        view = finished(reference, number, writer=True)
+        if wanted == "new" and view.found.reader is None:
+            make_copy(view, names)
+            references.share(reference, (number, names))
+        elif wanted == "close":
+            references.share(reference, None)
+        elif wanted != "new":
             abort(400)
-        references.share(reference, wanted == "new")
-        return redirect(url_for("report", reference=reference, _anchor="others"), 303)
+        return redirect(url_for("share", reference=reference, number=number, _anchor="others"), 303)
 
     @app.get("/r/<reference>/delete")
     def ask_to_delete(reference: str) -> str:
@@ -447,15 +569,15 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     def delete(reference: str) -> BaseResponse | tuple[str, int]:
         """Delete every version. The addresses go last, so that a failure can be tried again."""
         while True:
-            versions = opened(reference, writer=True).versions
+            jobs = opened(reference, writer=True).jobs
             try:
-                for version in versions:
-                    if_there(api.delete, version.job_id)
+                for job_id in jobs:
+                    if_there(api.delete, job_id)
             except DaemonDown as e:
                 log.error("The daemon did not delete a report: %s", e)
                 return problem(503, "Your report is not deleted yet", "We could not delete all of it right now. "
                                "Your address still works. Please open it and try again in a moment.")
-            if references.remove(reference, len(versions)):  # Else a new version came in between
+            if references.remove(reference, len(jobs)):  # Else a new version or copy came in between
                 return redirect(url_for("deleted"), 303)
 
     @app.get("/deleted")
@@ -464,17 +586,17 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
     @app.get("/r/<reference>/<int:number>/names")
     def names(reference: str, number: int) -> str:
-        view = finished(reference, number, writer=True)
+        view = labelled(reference, number)
         return render_template("names.html", view=view, **wording.labels(api.details(view.job_id)["details"]))
 
     @app.get("/r/<reference>/<int:number>/report.txt")
     def as_text(reference: str, number: int) -> Response:
         view = finished(reference, number)
-        it = shown(view)
+        it = shown(view, api.report(view.job_id))
         record = it["report"]["record"]
         version = f"Version {view.number} of {len(view.versions)}. " if len(view.versions) > 1 else ""
         return _file(plain.text(
-            facts=[f"{version}Made on {audit.moment(record['made_at'])}.", ABOUT],
+            facts=[f"{version}Made on {audit.moment(record['made_at'])}.", f"{VERIFIED} {ABOUT}"],
             notices=[*([LABELS] if it["separate"] else []),
                      *([f"These words stayed, but could be names: {it['kept']}."] if it["kept"] else []), *it["notes"]],
             cautions=[words for _, words in it["caution"]], sections=it["sections"], limits=LIMITS, body=it["whole"],
@@ -489,7 +611,7 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
 
     @app.get("/r/<reference>/<int:number>/names.json")
     def names_as_json(reference: str, number: int) -> Response:
-        view = finished(reference, number, writer=True)
+        view = labelled(reference, number)
         record = api.report(view.job_id)["record"]
         return _file(_json(api.details(view.job_id)), "application/json", _name(view, record, "names", "json"))
 
@@ -525,6 +647,16 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
                        "It is not lost. Keep your reference and try again in a moment.")
 
     return app
+
+
+def _to(view: View, endpoint: str, **more: Any) -> str:
+    """The address of a page about this version. Whoever looks as others will keeps doing so."""
+    more = {key: value for key, value in more.items() if value is not None}
+    if view.example:
+        return url_for("show_example", **more)
+    if view.form:
+        more["as"] = view.form
+    return url_for(endpoint, reference=view.reference, number=view.number, **more)
 
 
 def _json(data: dict[str, Any]) -> str:

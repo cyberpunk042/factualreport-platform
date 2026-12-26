@@ -1,22 +1,31 @@
 {% extends "base.html" %}
+{% block title %}{% if revises %}Change your text{% else %}What happened?{% endif %} · FactualReport{% endblock %}
 {% block head %}{% if address %}<script src="{{ url_for('static', filename='session.js') }}" defer></script>{% endif %}{% endblock %}
+{% block kind %}wide{% endblock %}
 {% block main %}
-<h1><label for="text">{% if revises %}Change your text{% else %}Tell us what happened{% endif %}</label></h1>
-{% if revises %}<p class="lead">You get a new version of your report. The earlier ones stay, and you can compare them. Whoever has the address for reading sees every version.</p>
-{% else %}<p class="lead">Write it in your own words, in English. You will get a report that says the same in neutral words.</p>{% endif %}
+<h1><label for="text">{% if revises %}Change your text{% else %}What happened?{% endif %}</label></h1>
+{% if revises %}<p class="lead">You get a new version of your report. The earlier ones stay, and you can compare them. An address that you gave to others keeps opening the version you shared.</p>
+{% else %}<p class="lead">Write it in your own words, in English. Nothing is sent until you ask for the report.</p>{% endif %}
 {% if problem %}<p class="notice" role="alert" id="problem">{{ problem }}</p>{% endif %}
-<form method="post" action="{{ url_for('submit') }}">
+<form id="write" class="beside-form" method="post" action="{{ url_for('submit') }}">
+<div>
 <input type="hidden" name="revises" value="{{ revises }}">
+<input type="hidden" name="names" value="{{ names }}">
+<p class="notice" id="draft" role="status" hidden></p>
 {# HTML drops the first line break after the tag, so one is always given #}
-<textarea id="text" name="text" rows="14" required{% if problem %} aria-describedby="problem"{% endif %}>
+<textarea id="text" name="text" rows="16" required placeholder="Start anywhere. You can put things in order later."{% if problem %} aria-describedby="problem"{% endif %}>
 {{ text }}</textarea>
-<fieldset>
-<legend>Names, places and numbers</legend>
-<label><input type="radio" name="names" value="keep"{% if names == "keep" %} checked{% endif %}>
-<span><b>Keep them in the report</b><br>It reads as you wrote it.</span></label>
-<label><input type="radio" name="names" value="separate"{% if names == "separate" %} checked{% endif %}>
-<span><b>Use labels instead</b><br>The report says “Officer 1” or “Place 1”, and you get a separate list of who and what that is. Dates, vehicles and how people look stay in the report. Some names can be missed.</span></label>
-</fieldset>
+<div class="actions"><button type="submit" class="main">{% if revises %}Prepare a new version{% else %}Prepare my report{% endif %}</button>
+<span id="count" class="small"></span></div>
+{# Only a script can remember anything in the browser, so only a script shows this #}
+<label class="tick" id="remember" hidden><input type="checkbox">
+<span><b>Remember my draft and my report in this browser</b><span class="why">So that a closed window loses nothing, and you find the report under “My reports”. Leave it off on a computer that others use.</span></span></label>
+<p class="small">By sending your text you accept what is said under “What to expect”.</p>
+</div>
+<aside>
+{% if not revises %}<h2>If you are not sure where to begin</h2>
+<ul><li>What did you see or hear yourself?</li><li>What did others tell you, and who?</li><li>When and where was it?</li><li>What did you do afterwards?</li></ul>
+<p class="small">Leave out what you do not know. Nothing here is required.</p>{% endif %}
 {% if told %}<details class="expect"><summary>What to expect</summary>{% else %}<section class="expect">
 <h2>What to expect</h2>{% endif %}
 <p>A program rewrites your text. Your tone and your wording will not be kept. What you say happened should be, but the program makes mistakes, so please compare the report with your own words. If it does not say what you meant, change your text and get a new version. That is a normal step.</p>
@@ -24,7 +33,8 @@
 {% if login and not address %}<p>When you send it, we ask for your email address and mail you a code. This keeps out people who would flood us. We do not store the address with your report, and we delete it after about a day.</p>
 {% endif %}<p>Your text and the report are stored so that you can come back to them. You can delete them at any time.{% set days = deletes_after() %}{% if days %} After {{ days }} day{{ "" if days == 1 else "s" }} we delete them by ourselves.{% endif %}</p>
 {% if told %}</details>{% else %}</section>{% endif %}
-<p class="small">By sending your text you accept what is said under “What to expect”.</p>
-<button type="submit">Prepare my report</button>
+<p class="small">{% if names == "separate" %}This report has labels instead of names, places and numbers.{% else %}Names stay in your report.{% endif %} You choose later whether others see names or labels.</p>
+<p class="small">“Leave quickly” opens an everyday page in place of this one. It cannot clear the history of your browser.</p>
+</aside>
 </form>
 {% endblock %}

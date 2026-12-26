@@ -7,7 +7,8 @@ than the Engine does: a section it does not know keeps the Engine's title.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import count
 from typing import Any
 
 # Section id -> title, and what a reader must know about it
@@ -66,6 +67,8 @@ STAGES: dict[str, str] = {
                     "Writing the report"),
 }
 
+PREPARING = "Preparing your report"
+
 # Why a sentence is not listed as an event: the Engine's note -> a heading
 GAPS = {
     "NTNRT saw no event in it": "We saw no event in these",
@@ -110,6 +113,18 @@ class Line:
         return [(piece, i % 2 == 1) for i, piece in enumerate(pieces) if piece]
 
 
+# Where a section stands on the page. What is not named here belongs to the report itself
+VIEWS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "report": ("Report", ()),
+    "order": ("In order", ("timeline",)),
+    "details": ("People and details", ("parties", "reference_data")),
+    "account": ("Whole account", ("narrative", "original_wording")),
+}
+_DETAILS = {"date": "Dates", "time": "Times", "location": "Places"}
+_FIRST = ("observed_events", "unclear_events", "follow_up_events")  # What happened comes first
+_LAST = ("please_check", "excerpts", "not_analyzed")  # And what the program could not do last
+
+
 @dataclass(frozen=True)
 class Section:
     """One section, ready to print."""
@@ -124,6 +139,15 @@ class Section:
         """The entries, under a heading of their own where one reason holds for several."""
         if self.id == "please_check":
             return [("", _claims(self.items))]
+        if self.id == "reference_data":
+            kinds: dict[str, list[Line]] = {}
+            for item in self.items:
+                kind = item.get("group") or "other"
+                line = _line(self.id, item)
+                if kind not in _DETAILS and kind != "other" and not line.why:
+                    line = replace(line, why=(re.sub(r"_id$", " number", kind).replace("_", " ").capitalize(),))
+                kinds.setdefault(_DETAILS.get(kind, "Numbers"), []).append(line)
+            return list(kinds.items())
         if self.id != "excerpts":
             return [("", [_line(self.id, item) for item in self.items])]
         found: dict[str, list[Line]] = {}
@@ -132,6 +156,23 @@ class Section:
             heading = GAPS.get(why, (item["note"] or "").capitalize())
             found.setdefault(heading, []).append(Line(item["text"], said_in=_said_in(item)))
         return list(found.items())
+
+    @property
+    def numbered(self) -> list[tuple[str, list[tuple[str, Line]]]]:
+        """The groups, and each line with a name of its own on the page."""
+        numbers = count(1)
+        return [(heading, [(f"{self.id}-{next(numbers)}", line) for line in lines]) for heading, lines in self.groups]
+
+
+def views(made: list[Section]) -> dict[str, list[Section]]:
+    """Which sections each view shows. Views without any are left out."""
+    placed = {id: view for view, (_, ids) in VIEWS.items() for id in ids}
+    found: dict[str, list[Section]] = {view: [] for view in VIEWS}
+    for section in made:
+        found[placed.get(section.id, "report")].append(section)
+    found["report"].sort(key=lambda s: _FIRST.index(s.id) - 9 if s.id in _FIRST else
+                         _LAST.index(s.id) + 1 if s.id in _LAST else 0)
+    return {view: shown for view, shown in found.items() if shown}
 
 
 def sections(report: dict[str, Any]) -> list[Section]:
@@ -253,6 +294,17 @@ def reworded(report: dict[str, Any]) -> bool:
 
 def progress(job: dict[str, Any]) -> dict[str, Any]:
     """How far a job is, for a person. What is not known is left out, never guessed."""
+    told = _progress(job)
+    parts = list(dict.fromkeys(STAGES.values()))
+    if job["status"] in ("queued", "accepted") or told["line"] == PREPARING:
+        now = None  # Waiting, or at a step from a later version
+    else:
+        now = parts.index(told["line"]) if told["line"] in parts else len(parts)
+    states = [("" if now is None else "Done" if i < now else "Now" if i == now else "") for i in range(len(parts))]
+    return {**told, "parts": list(zip(parts, states, strict=True))}
+
+
+def _progress(job: dict[str, Any]) -> dict[str, Any]:
     p = job["progress"]
     if job["status"] in ("queued", "accepted"):
         ahead = (p["position"] or 1) - 1
@@ -264,7 +316,7 @@ def progress(job: dict[str, Any]) -> dict[str, Any]:
         return {"line": "Finishing the report. If an AI model is asked to look at the wording, that happens now "
                         "and can take minutes.", "step": None, "total": None, "left": None}
     return {
-        "line": STAGES.get(p["stage_name"] or "", "Preparing your report"),
+        "line": STAGES.get(p["stage_name"] or "", PREPARING),
         "step": p["stage_index"], "total": p["stage_total"], "left": _about(p["remaining_ms"]),
     }
 

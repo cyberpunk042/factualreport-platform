@@ -19,6 +19,15 @@ def send(client: FlaskClient, text: str = "He grabbed my arm.", names: str = "ke
     return client.post("/reports", data={"text": text, "names": names})
 
 
+def share(client: FlaskClient, address: str, names: str = "keep", number: int = 1) -> str:
+    """Make the address for others, and return it."""
+    client.post(f"{address}/{number}/sharing", data={"address": "new", "names": names})
+    shown = re.findall(r"<code>http://localhost(/r/[\w-]{24})</code>",
+                       client.get(f"{address}/{number}/share").get_data(as_text=True))
+    assert len(shown) == 1 and shown[0] != address
+    return str(shown[0])
+
+
 def words(answer: TestResponse) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", answer.get_data(as_text=True))).split())
 
@@ -55,7 +64,7 @@ def test_nobody_loses_what_they_wrote(client: FlaskClient, daemon: StandIn, prob
     page = answer.get_data(as_text=True)
     kept = re.search(r"<textarea[^>]*>\n(.*?)</textarea>", page, re.DOTALL)
     assert kept and html.unescape(kept[1]) == text
-    assert re.search(r'value="separate" checked', page)
+    assert 'name="names" value="separate"' in page
     assert 'role="alert"' in page
 
 
@@ -138,7 +147,8 @@ def test_the_daemon_is_away(client: FlaskClient, daemon: StandIn) -> None:
 
 def test_no_page_tells_others_its_address_or_is_kept(client: FlaskClient) -> None:
     address = send(client).location
-    for path in ("/", address, f"{address}/1/report.txt", f"{address}/1/text", "/return", "/r/unknown"):
+    for path in ("/", "/write", "/example", address, f"{address}/1/share", f"{address}/1/save",
+                 f"{address}/1/report.txt", f"{address}/1/text", "/return", "/r/unknown"):
         headers = client.get(path).headers
         assert headers["Referrer-Policy"] == "no-referrer"
         assert headers["Cache-Control"] == "no-store"

@@ -14,7 +14,7 @@ from frplatform import audit
 from frplatform.daemon import DaemonDown
 from frplatform.references import References, for_reading
 from tests.conftest import LOG, REPORT, StandIn
-from tests.test_pages import send, words
+from tests.test_pages import send, share, words
 
 
 def report(**sections: Any) -> dict[str, Any]:
@@ -38,14 +38,14 @@ def test_the_readers_address_shows_the_report_and_no_more(client: FlaskClient, d
     daemon.data["record"]["options"]["details"] = "separate"
     address = send(client, "My own words.", "separate").location
     reader = f"/r/{for_reading(key(address))}"
-    mine = client.get(address).get_data(as_text=True)
-    assert reader in mine
+    assert client.get(reader).status_code == 404  # Nobody asked for it yet
+    assert share(client, address, "separate") == reader
     for path in ("", "/1", "/1/how", "/1/report.txt", "/1/report.json"):
         page = client.get(reader + path)
         assert page.status_code == 200, path
         assert key(address) not in page.get_data(as_text=True)
         assert "My own words" not in page.get_data(as_text=True)
-    for path in ("/1/text", "/1/names", "/1/names.json", "/revise"):
+    for path in ("/1/text", "/1/names", "/1/names.json", "/revise", "/1/share", "/delete"):
         assert client.get(reader + path).status_code == 404, path
         assert path not in client.get(reader).get_data(as_text=True)
         assert path not in client.get(reader + "/1/how").get_data(as_text=True)
@@ -53,7 +53,7 @@ def test_the_readers_address_shows_the_report_and_no_more(client: FlaskClient, d
 
 def test_a_reader_cannot_change_the_report(client: FlaskClient, daemon: StandIn) -> None:
     address = send(client).location
-    assert revise(client, f"/r/{for_reading(key(address))}").status_code == 404
+    assert revise(client, share(client, address)).status_code == 404
     assert revise(client, "/r/unknown").status_code == 404
     assert len(daemon.sent) == 1
 
@@ -96,7 +96,7 @@ def test_a_new_version_leaves_the_old_one(client: FlaskClient, daemon: StandIn) 
     address = send(client, "\nHe <b>grabbed</b> me.\r\nThen he left.", "separate").location
     form = client.get(f"{address}/revise").get_data(as_text=True)
     assert "\n\nHe &lt;b&gt;grabbed&lt;/b&gt; me.\nThen he left.</textarea>" in form
-    assert 'value="separate" checked' in form and f'name="revises" value="{key(address)}"' in form
+    assert 'name="names" value="separate"' in form and f'name="revises" value="{key(address)}"' in form
     daemon.jobs["job_secret2"] = ("done", report(observed_events=[{"text": "He held Reporter."}]))
     assert revise(client, address).location == address
     newest, first = words(client.get(address)), words(client.get(f"{address}/1"))
@@ -146,7 +146,7 @@ def test_what_remains_of_a_deleted_report(client: FlaskClient, daemon: StandIn) 
     assert client.get(address).status_code == 410
 
 
-def test_the_comparison(client: FlaskClient, daemon: StandIn) -> None:
+def test_the_comparison(client: FlaskClient, daemon: StandIn, tmp_path: Path) -> None:
     address = send(client, "He grabbed me. He left.").location
     daemon.jobs["job_secret2"] = ("done", report(
         observed_events=[{"text": "He <held> Reporter."}], quotes=[{"text": "Stop.", "speaker": "He"}]))
@@ -156,6 +156,9 @@ def test_the_comparison(client: FlaskClient, daemon: StandIn) -> None:
     assert "<ins>&lt;held&gt;</ins>" in page and "<held>" not in page
     assert "Not there" in page  # The quote is new
     assert "1 line is the same" in page
+    with sqlite3.connect(tmp_path / "references.sqlite") as db:
+        db.execute("DELETE FROM sharing")  # As if it was shared before an address opened one version only
+    client.get(address)
     reader = client.get(f"/r/{for_reading(key(address))}/2/changes").get_data(as_text=True)
     assert "&lt;held&gt;" in reader and "Your own text" not in reader and "He left" not in reader
     assert client.get(f"{address}/1/changes").status_code == 404
@@ -226,8 +229,11 @@ def test_every_line_leads_to_its_sentences(client: FlaskClient, daemon: StandIn)
     ) | {"sentences": said}
     address = send(client).location
     html = client.get(address).get_data(as_text=True)
-    link = f'<a href="{address}/1/how#s'
-    assert f'From sentences {link}1">1</a>, {link}3">3</a>' in html
+    link = f'{address}/1?show=details&amp;line=parties-2#parties-2'
+    assert f'<a class="from" href="{link}">From sentences 1, 3</a>' in html
+    assert '<li id="parties-2" data-said="1 3">Greg &lt;b&gt;Marsh' in html
+    beside = html.partition("<aside")[2]
+    assert [beside.count(f'<li id="a{n}"') for n in range(1, 6)] == [1, 1, 1, 1, 0]
     assert html.count("From sentence") == 5  # Not for the Reporter and the whole account
     assert "which sentence each line comes from" in html
     how = client.get(f"{address}/1/how")
@@ -258,7 +264,7 @@ def test_other_numbers_are_no_change_in_the_report() -> None:
 
 
 def test_the_writer_knows_that_others_can_read_the_sentences(client: FlaskClient) -> None:
-    assert "The report quotes your sentences word for word" in words(client.get(send(client).location))
+    assert "The report quotes your sentences word for word" in words(client.get(send(client).location + "/1/share"))
 
 
 def test_every_changed_word_by_sentence(client: FlaskClient, daemon: StandIn) -> None:

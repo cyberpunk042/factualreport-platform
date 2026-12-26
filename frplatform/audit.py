@@ -218,6 +218,24 @@ def beside_the_account(text: str, report: dict[str, Any]) -> list[Change] | None
     return compare_texts(text, "\n".join(account)) if account else None
 
 
+def pieces(report: dict[str, Any]) -> list[tuple[str, int | None]] | None:
+    """The account in neutral words, cut into its sentences, each with the number of the one it was made from.
+
+    None unless every sentence fits its number: a wrong source would be worse than none.
+    """
+    said = report.get("sentences") or []
+    texts = [i["text"] for s in report["sections"] if s["id"] == "narrative" for i in s["items"]]
+    if len(texts) != 1 or not said:
+        return None
+    parts = re.split(r"((?:(?<=[.!?])|(?<=[.!?][\"”’'\])]))\s+)", texts[0].strip())
+    if len(parts[::2]) != len(said):
+        return None
+    for new, old in zip(parts[::2], said, strict=True):
+        if SequenceMatcher(None, new.lower().split(), old.lower().split(), autojunk=False).ratio() < 0.5:
+            return None
+    return [(part, i // 2 + 1 if i % 2 == 0 else None) for i, part in enumerate(parts)]
+
+
 def compare_reports(old: dict[str, Any], new: dict[str, Any]) -> tuple[list[Difference], list[str]]:
     """The parts that differ, and the titles of those that do not."""
     if reworded(old) or reworded(new):  # Then the sections do not hold the wording that people read

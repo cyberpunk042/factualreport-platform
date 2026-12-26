@@ -3,9 +3,12 @@
 {% block head %}<noscript><meta http-equiv="refresh" content="3"></noscript>
 <script src="{{ url_for('static', filename='waiting.js') }}" defer></script>
 <script src="{{ url_for('static', filename='copy.js') }}" defer></script>{% endblock %}
+{% block data %}{% if view.writer %} data-own="{{ view.reference }}"{% endif %}{% endblock %}
 {% block main %}
-<h1>Your report is being prepared</h1>
-<div id="progress" aria-live="polite" data-url="{{ url_for('progress', reference=view.reference, number=view.number) }}">{% include "_progress.html" %}</div>
-<p>You can stay here or close this page and come back.</p>
-{% include "_reference.html" %}
+<h1>{% if view.form %}The copy for others is being prepared{% elif view.writer %}Your report is being prepared{% else %}This report is being prepared{% endif %}</h1>
+<div id="progress" data-url="{{ to(view, 'progress') }}">{% include "_progress.html" %}</div>
+{% if view.form %}<p>Nobody but you can see it yet. <a href="{{ url_for('share', reference=view.reference, number=view.number, names=view.form) }}">Back to sharing</a></p>
+{% else %}<p>You can stay here or close this page and come back. <span id="listed" hidden>It is under “My reports” in this browser.</span></p>
+{% include "_own.html" %}
+{% if view.writer %}<p>You can also <a href="{{ url_for('ask_to_delete', reference=view.reference) }}">delete everything now</a>.</p>{% endif %}{% endif %}
 {% endblock %}

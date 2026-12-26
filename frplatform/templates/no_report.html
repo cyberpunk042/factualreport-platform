@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}No report was made · FactualReport{% endblock %}
+{% block data %}{% if view.writer %} data-own="{{ view.reference }}"{% endif %}{% endblock %}
 {% block main %}
 <h1>No report was made</h1>
 {% set status = view.job.status %}
@@ -7,7 +8,8 @@
 {% elif status == "cancelled" %}<p>The work on this report was stopped before it was finished.</p>
 {% else %}<p>We could not finish this report. That is a fault on our side, not in what was written. If it happens again, a shorter text can help.</p>{% endif %}
 {% if before %}<p class="notice">Version {{ before.number }} of the report is still there. <a href="{{ url_for('report', reference=view.reference, number=before.number) }}">Read it</a></p>{% endif %}
+{% if view.form %}<p><a href="{{ url_for('share', reference=view.reference, number=view.number, names=view.form) }}">Back to sharing, to try it again</a></p>{% endif %}
 {% if view.writer %}<p><a href="{{ url_for('revise', reference=view.reference) }}">Change the text, or try the same again</a></p>{% endif %}
-<p><a href="{{ url_for('how', reference=view.reference, number=view.number) }}">See what happened</a></p>
+<p><a href="{{ to(view, 'how') }}">See what happened</a></p>
 {% if view.writer %}<p><a href="{{ url_for('ask_to_delete', reference=view.reference) }}">Delete your text and everything else</a></p>{% endif %}
 {% endblock %}

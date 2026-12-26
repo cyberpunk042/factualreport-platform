@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Type the code · FactualReport{% endblock %}
+{% block kind %}narrow{% endblock %}
 {% block main %}
 <h1><label for="code">Type the code</label></h1>
 <p class="lead">If {{ email }} is right, a message with 8 digits is on its way. The code works for 10 minutes, in this browser.</p>
@@ -9,7 +10,7 @@
 <input type="hidden" name="email" value="{{ email }}">
 <input class="field code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required autofocus{% if problem %} aria-describedby="problem"{% endif %}>
 <p>Only type a code that you asked for yourself, and give it to nobody.</p>
-<button type="submit">Prepare my report</button>
+<div class="actions"><button type="submit" class="main">Prepare my report</button></div>
 </form>
 <h2>Nothing arrived?</h2>
 <p>Look in your spam folder too. One address gets 5 codes an hour and 10 a day at most.</p>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block kind %}full{% endblock %}
+{% block main %}
+<section class="hero"><div>
+<div class="words">
+<h1>Write what happened. Get it back in neutral words.</h1>
+<p>Your account becomes an ordered report that another person can read, follow and check. You see where every line comes from.</p>
+<div class="actions"><a class="button start" href="{{ url_for('start') }}">Start writing</a>
+<a class="button ghost" href="{{ url_for('show_example') }}">See an example report</a></div>
+<p class="small">In English. You need no account{% if login %}, only an email address when you send it{% endif %}.</p>
+</div>
+<div class="sample">
+<div class="own"><h2>What was written</h2>
+<p>On January 19th, 2024, the heating <mark>completely</mark> went out and it was 12 degrees outside. Dunphy is a slumlord and his brother <mark>is a thug.</mark></p></div>
+<div><h2>What the report says</h2>
+<h3>What happened</h3><p>The heating went out.</p>
+<h3>The whole account</h3><p>Dunphy is a slumlord and his brother <mark>is described as a thug.</mark></p></div>
+</div>
+</div></section>
+<section class="block"><div>
+<div><h2>Write in your own words</h2><p>Take your time. Anger, doubt and gaps are fine. The program sorts them.</p></div>
+<div><h2>Check it line by line</h2><p>Choose any line and see the sentence behind it. Change your text and compare the versions.</p></div>
+<div><h2>Decide who sees it</h2><p>Share nothing, or a copy with labels in place of names. You can close it again or delete everything.</p></div>
+</div></section>
+<section class="block other"><div>
+<div><h2>What it does not do</h2><p>It does not check whether an account is true, and it does not judge anybody. It sends nothing to an authority. In an emergency, call your local emergency number.</p></div>
+<div><h2>Where your text goes</h2><p>Fixed rules write the report. If an AI model finished the wording, the report says so, and whether it ran on another computer. Your text and the report are stored so that you can come back to them. You can delete them at any time.{% set days = deletes_after() %}{% if days %} After {{ days }} day{{ "" if days == 1 else "s" }} we delete them by ourselves.{% endif %}</p></div>
+</div></section>
+{% endblock %}

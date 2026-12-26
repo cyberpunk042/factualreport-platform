@@ -5,6 +5,7 @@ host = "127.0.0.1"   # Another address needs a login, see [auth.email]
 port = 8080
 url = ""             # the address that people see, such as "https://report.example.org"
 proxy = "127.0.0.1"  # with https: the proxy in front, which must send X-Forwarded-For
+leave_to = "https://www.wikipedia.org/"  # where “Leave quickly” leads. Take an everyday page
 
 [daemon]
 url = "http://127.0.0.1:8732"   # where `fr web` listens

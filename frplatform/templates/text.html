@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Your own text · FactualReport{% endblock %}
 {% from "_rows.html" import rows %}
+{% block kind %}wide{% endblock %}
 {% block main %}
+<a class="back screen" href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to the report</a>
 <h1>Your own text</h1>
 <p class="small">Version {{ view.number }}, handed in on {{ view.version.created_at | moment }}. Only your own address opens this page.</p>
-<p class="account">{{ text }}</p>
+<div class="panel"><p class="account">{{ text }}</p></div>
 {% if beside is not none %}
 <h2>What the report made of it</h2>
 {% if beside %}<p>Your text beside “The whole account in neutral words”. Please look at every marked word: is the meaning still the same?</p>
-{{ rows(beside, "You wrote", "The report says") }}
+<div class="panel">{{ rows(beside, "You wrote", "The report says") }}</div>
 {% else %}<p>The account in the report says the same, word for word.</p>{% endif %}
 {% endif %}
-<p class="screen"><a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to the report</a>{% if view.number == view.versions[-1].number %} · <a href="{{ url_for('revise', reference=view.reference) }}">Change it</a>{% endif %}</p>
+<p class="screen">{% if view.number == view.versions[-1].number %}<a class="button" href="{{ url_for('revise', reference=view.reference) }}">Change my text</a>{% endif %}</p>
 {% endblock %}

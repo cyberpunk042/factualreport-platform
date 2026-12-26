@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}What the labels stand for · FactualReport{% endblock %}
 {% block main %}
+<a class="back screen" href="{{ url_for('save', reference=view.reference, number=view.number) }}">Back</a>
 <h1>What the labels stand for</h1>
 <p class="notice">Keep this list apart from the report, and share it with more care. Together they name everybody.</p>
 {% macro table(rows, first) %}
@@ -10,17 +11,17 @@
 {% endfor %}</tbody>
 </table>
 {% endmacro %}
-{% if replaced %}{{ table(replaced, "Label") }}
+{% if replaced %}<div class="panel">{{ table(replaced, "Label") }}</div>
 {% else %}<p>We found no names, places or numbers in your text.</p>{% endif %}
 {% if stayed %}
 <h2>These stay in the report</h2>
 <p>They have no label there. Together they can still show who is meant. If that matters, change your text.</p>
-{{ table(stayed, "What it is") }}
+<div class="panel">{{ table(stayed, "What it is") }}</div>
 {% endif %}
 {% if left_out %}
 <h2>These were left out of the report</h2>
 <p>Names in them could be missed, because the program reads English only.</p>
-{{ table(left_out, "What it is") }}
+<div class="panel">{{ table(left_out, "What it is") }}</div>
 {% endif %}
-<p class="screen"><a href="{{ url_for('names_as_json', reference=view.reference, number=view.number) }}">Download this list</a> · <a href="{{ url_for('report', reference=view.reference, number=view.number) }}">Back to the report</a></p>
+<p class="screen"><a class="button" href="{{ url_for('names_as_json', reference=view.reference, number=view.number) }}">Download this list</a></p>
 {% endblock %}
