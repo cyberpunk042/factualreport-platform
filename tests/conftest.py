@@ -156,20 +156,18 @@ def client(daemon: StandIn, tmp_path: Path) -> FlaskClient:
     return create_app(Config(data_dir=tmp_path), daemon).test_client()
 
 
-@pytest.fixture(scope="session")
-def real(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpDaemon]:
-    """The real daemon, with its queue, its workers and the Engine."""
-    if not REDIS:
-        pytest.skip("Set REDIS_URL and install the 'daemon' extra to test against the real daemon")
-    folder = tmp_path_factory.mktemp("daemon")
+@contextmanager
+def real_daemon(folder: Path, port: int = 18732, workers: int = 1) -> Iterator[HttpDaemon]:
+    """The real daemon, with its queue, its workers and the Engine. Its settings are in config.toml in the folder."""
     config = folder / "config.toml"
     config.write_text(
-        f'[queue]\nredis_url = "{REDIS}"\nworkers = 1\npoll_ms = 200\n'
+        f'[queue]\nredis_url = "{REDIS}"\nworkers = {workers}\npoll_ms = 200\n'
         f'[store]\ndata_dir = "{folder / "data"}"\n[auth]\nenabled = true\ntoken = "test-token"\n'
     )
     fr = [str(Path(sys.executable).parent / "fr"), "--config", str(config)]
-    running = [subprocess.Popen([*fr, *command]) for command in (["serve"], ["web", "--port", "18732"])]
-    api = HttpDaemon("http://127.0.0.1:18732", "test-token")
+    running = [subprocess.Popen([*fr, *command], stdout=subprocess.DEVNULL)
+               for command in (["serve"], ["web", "--port", str(port)])]
+    api = HttpDaemon(f"http://127.0.0.1:{port}", "test-token")
     try:
         for _ in range(100):
             try:
@@ -179,10 +177,18 @@ def real(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpDaemon]:
                 assert all(p.poll() is None for p in running), "The daemon ended"
                 time.sleep(0.2)
         else:
-            pytest.fail("The daemon does not answer")
+            raise AssertionError("The daemon does not answer")
         yield api
     finally:
         for process in running:
             process.terminate()
         for process in running:
             process.wait(timeout=20)
+
+
+@pytest.fixture(scope="session")
+def real(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpDaemon]:
+    if not REDIS:
+        pytest.skip("Set REDIS_URL and install the 'daemon' extra to test against the real daemon")
+    with real_daemon(tmp_path_factory.mktemp("daemon")) as api:
+        yield api

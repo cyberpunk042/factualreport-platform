@@ -2,6 +2,8 @@
 
 The web app of FactualReport: a person writes what happened and gets a report that says it in neutral words.
 
+![A report beside the account it was made from. The line "The heating went out on January 19th, 2024" is chosen, and the sentence it comes from is marked](docs/images/report.png)
+
 It does not verify accounts and does not judge anybody. **It is pre-alpha: a person must compare every report with the original.**
 
 ## What works
@@ -15,6 +17,16 @@ All of this works without JavaScript. Only the drafts and the list "My reports" 
 
 Without a mail server in the settings there is **no login**. This is for development: the app then serves only the computer it
 runs on and refuses any other address.
+
+| The first page | On a phone |
+|---|---|
+| ![The first page: "Write what happened. Get it back in neutral words."](docs/images/home.png) | <img src="docs/images/phone.png" alt="A report on a phone" width="260"> |
+
+The case in the pictures is invented. `scripts/captures.py` takes them, from the real app.
+
+## How fast it is
+
+A report of one page is there in less than half a second, and a page of the site in 1 to 15 milliseconds. [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has the numbers, what they mean, and how to measure your own computer.
 
 ## How it fits together
 
@@ -56,7 +68,9 @@ use the computer, turn on `[auth]` in the daemon's settings and put the same tok
 
 ## Let others in
 
-**[docs/SERVER.md](docs/SERVER.md) takes you from an empty server to a site** with https (behind nginx or a Cloudflare tunnel), codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
+**New to this? Follow [the tutorial](docs/TUTORIAL.md),** which also shows the command line and the live view of the daemon.
+
+**[docs/SERVER.md](docs/SERVER.md) is the reference.** It takes you from an empty server to a site with https (behind nginx or a Cloudflare tunnel), codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
 
 If your web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
 about visitors, and make sure that only it can reach the app. Take [`deploy/nginx.conf`](deploy/nginx.conf) as a pattern: **both logs must be off.**

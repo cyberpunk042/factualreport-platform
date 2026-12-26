@@ -2,6 +2,8 @@
 
 From an empty server to a site with https, sign-in codes by mail and a backup every night. Plan about an hour. Most of it goes to the mail server and the DNS entry.
 
+**Is this your first time?** [The tutorial](TUTORIAL.md) takes one path from start to end, with the command line and the live view. This page is the reference.
+
 **Before you let people in:** it is pre-alpha, and a person must compare every report with the original narrative. What people write here can harm them if it gets out. You are responsible for it, by law too in most places.
 
 ## What runs where
@@ -74,6 +76,12 @@ The installer only says what it would do until you add `--apply`:
 
 ```bash
 sudo /opt/src/ntnrt/scripts/install_platform.sh --apply
+```
+
+One worker makes more reports a minute than two ([measured](BENCHMARKS.md)). The installer writes two:
+
+```bash
+sudo sed -i 's/^workers = 2 .*/workers = 1/' /etc/factualreport/config.toml
 ```
 
 ```bash

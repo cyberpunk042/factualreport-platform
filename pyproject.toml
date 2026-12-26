@@ -12,7 +12,8 @@ dependencies = ["flask>=3.1", "waitress>=3.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "jsonschema>=4.18", "types-jsonschema", "types-waitress",
-       "aiosmtpd>=1.4.6", "trustme>=1.1", "playwright>=1.50"]
+       "aiosmtpd>=1.4.6", "trustme>=1.1", "playwright>=1.50",
+       "pyte>=0.8"]  # Draws the terminal for scripts/captures.py
 # The daemon this version is made for. Only the tests and a local run need it here:
 # the app itself knows nothing but its HTTP API.
 daemon = [
@@ -38,11 +39,12 @@ ignore = ["N818"]  # DaemonDown says what it is
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"scripts/*" = ["S"]
 
 [tool.mypy]
 mypy_path = "deploy"
 strict = true
-files = ["frplatform", "tests"]
+files = ["frplatform", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
