@@ -310,7 +310,7 @@ def _progress(job: dict[str, Any]) -> dict[str, Any]:
         ahead = (p["position"] or 1) - 1
         line = "Your report is next." if not ahead else (
             f"{ahead} report{'s are' if ahead > 1 else ' is'} ahead of yours.")
-        return {"line": line, "step": None, "total": None, "left": _about(p["wait_ms"])}
+        return {"line": line, "step": None, "total": None, "starts": _about(p["wait_ms"]), "left": None}
     if p["stage_total"] and p["stage_index"] == p["stage_total"]:
         # The rules are done, but the job is not. The daemon does not tell more, so neither does this
         return {"line": "Finishing the report. If an AI model is asked to look at the wording, that happens now "
@@ -322,11 +322,11 @@ def _progress(job: dict[str, Any]) -> dict[str, Any]:
 
 
 def _about(ms: float | None) -> str | None:
-    """The daemon's estimate. It is the time that recent reports took, whatever their length."""
+    """The daemon's estimate, from the length of the texts (since NTNRT 0.11.1)."""
     if ms is None:
         return None
     seconds = round(ms / 1000)
     if seconds < 5:
-        return "a few seconds, more for a long text"
+        return "a few seconds"
     length = f"{seconds} seconds" if seconds < 90 else f"{round(seconds / 60)} minutes"
-    return f"about {length}, more for a long text"
+    return f"about {length}"

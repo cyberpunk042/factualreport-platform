@@ -84,14 +84,18 @@ def test_waiting(client: FlaskClient, daemon: StandIn) -> None:
     address = send(client).location
     page = client.get(address)
     assert "2 reports are ahead of yours." in words(page)
-    assert "The wait is" not in words(page)  # Not known, so not guessed
+    assert "It starts in" not in words(page)  # Not known, so not guessed
     assert '<noscript><meta http-equiv="refresh"' in page.get_data(as_text=True)
+    daemon.progress["wait_ms"] = 200_000
+    assert "It starts in about 3 minutes." in words(client.get(address))
     daemon.status = "running"
+    daemon.progress.update(position=None, wait_ms=None, remaining_ms=37_000)
+    assert "About 37 seconds left" in words(client.get(f"{address}/1/progress"))  # Before the first step is done
     daemon.progress.update(position=None, stage_name="extract_events", stage_index=13, stage_total=31)
     daemon.progress["remaining_ms"] = 9000
     now = words(client.get(f"{address}/1/progress"))
     assert "Finding people, places and events" in now
-    assert "Step 13 of 31 · usually about 9 seconds" in now
+    assert "Step 13 of 31 · about 9 seconds left" in now
     daemon.status = "done"
     assert client.get(f"{address}/1/progress").status_code == 204
 

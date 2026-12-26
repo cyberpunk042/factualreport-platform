@@ -42,7 +42,7 @@ The question that was open here, whether NIST accepts a code by email, is answer
 - **Open in the Engine:** labels instead of names make long, repetitive texts slow (20,000 characters: 34 instead of 7
   seconds). 10,000 characters from several of the narratives joined together ended without a report
   (`DetailsLostError`). It fails safely: no name gets out.
-- **Estimates fit short texts only.** The daemon takes the time of recent reports, whatever their length. The page says so.
+- **Estimates fit short texts only.** Solved with NTNRT 0.11.1: the daemon now works them out from the length of the text.
 - **To judge by a person:** is the report understandable? One sentence can stand in up to four sections, and some stand in the
   wrong one: "Officer 1 claimed I was going 58 in a 45, but his radar gun was never calibrated" is under "What the writer
   says did not happen".

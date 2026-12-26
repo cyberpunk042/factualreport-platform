@@ -1,8 +1,10 @@
 <p class="now" aria-live="polite">{{ progress.line }}</p>
 {% if progress.total %}
-<p class="small">Step {{ progress.step }} of {{ progress.total }}{% if progress.left %} · usually {{ progress.left }}{% endif %}</p>
+<p class="small">Step {{ progress.step }} of {{ progress.total }}{% if progress.left %} · {{ progress.left }} left{% endif %}</p>
+{% elif progress.starts %}
+<p class="small">It starts in {{ progress.starts }}.</p>
 {% elif progress.left %}
-<p class="small">The wait is usually {{ progress.left }}.</p>
+<p class="small">{{ progress.left | capitalize }} left</p>
 {% endif %}
 <ol class="steps">{% for name, state in progress.parts %}<li class="{{ state }}"><span>{{ name }}</span>{% if state %}<b>{{ state }}</b>{% endif %}</li>
 {% endfor %}</ol>

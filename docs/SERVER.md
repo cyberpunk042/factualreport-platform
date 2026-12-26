@@ -48,7 +48,7 @@ sudo git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Trans
 ```
 
 ```bash
-sudo git -C /opt/src/ntnrt checkout v0.11.0
+sudo git -C /opt/src/ntnrt checkout v0.11.1
 ```
 
 The installer only says what it would do until you add `--apply`:
