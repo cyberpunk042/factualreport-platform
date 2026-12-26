@@ -75,11 +75,11 @@ def _look_for_the_daemon(config: Config) -> None:
 
 
 def _proxy(config: Config) -> dict[str, Any]:
-    """Who asks is counted (`signin.PER_CLIENT_HOUR`), so only the proxy may say who that is."""
+    """Who asks is counted (`signin.PER_CLIENT_HOUR`), so only the proxy may say who that is, and whether by https."""
     if not config.behind_proxy:
         return {}
-    return {"trusted_proxy": config.proxy, "trusted_proxy_count": 1, "trusted_proxy_headers": {"x-forwarded-for"},
-            "clear_untrusted_proxy_headers": True}
+    return {"trusted_proxy": config.proxy, "trusted_proxy_count": 1,
+            "trusted_proxy_headers": {"x-forwarded-for", "x-forwarded-proto"}, "clear_untrusted_proxy_headers": True}
 
 
 def _purge_hourly(config: Config) -> None:

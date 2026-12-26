@@ -32,6 +32,7 @@
 <p>We do not check, confirm or support what you write.</p>
 {% if login and not address %}<p>When you send it, we ask for your email address and mail you a code. This keeps out people who would flood us. We do not store the address with your report, and we delete it after about a day.</p>
 {% endif %}<p>Your text and the report are stored so that you can come back to them. You can delete them at any time.{% set days = deletes_after() %}{% if days %} After {{ days }} day{{ "" if days == 1 else "s" }} we delete them by ourselves.{% endif %}</p>
+{% if through %}<p>This site is reached through {{ through }}. What you send and what you read here passes through that company, which could read it.</p>{% endif %}
 {% if told %}</details>{% else %}</section>{% endif %}
 <p class="small">{% if names == "separate" %}This report has labels instead of names, places and numbers.{% else %}Names stay in your report.{% endif %} You choose later whether others see names or labels.</p>
 <p class="small">“Leave quickly” opens an everyday page in place of this one. It cannot clear the history of your browser.</p>

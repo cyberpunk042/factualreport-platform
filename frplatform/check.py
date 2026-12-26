@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import http.client
 import os
+import shutil
 import smtplib
 import sqlite3
+import subprocess
 import time
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from frplatform.config import Config
 from frplatform.daemon import API, ENDED, Daemon, DaemonDown, DaemonError
@@ -28,6 +32,10 @@ def check(config: Config, daemon: Daemon, mail_to: str | None, seconds: float = 
         ("report", lambda: _report(daemon, seconds)),
         ("mail", lambda: _mail(config, mail_to)),
     ]
+    if config.behind_proxy:
+        parts.append(("site", lambda: _site(config)))
+    if config.through:
+        parts.append(("tunnel", _tunnel))
     good = True
     for name, part in parts:
         try:
@@ -97,3 +105,46 @@ def _mail(config: Config, to: str | None) -> str:
     except (OSError, smtplib.SMTPException) as e:
         raise Failed(f"{type(e).__name__}: {e}") from None
     return f"{config.email.server} took a message to {to}. Look whether it arrived, and not under spam"
+
+
+def _get(connection: http.client.HTTPConnection) -> http.client.HTTPResponse:
+    try:
+        connection.request("GET", "/", headers={"User-Agent": "FactualReport check"})
+        answer = connection.getresponse()
+        answer.read()
+        return answer
+    except (OSError, http.client.HTTPException) as e:
+        raise Failed(f"{connection.host} cannot be reached from here: {type(e).__name__}: {e}") from None
+    finally:
+        connection.close()
+
+
+def _site(config: Config) -> str:
+    """Go the way that visitors go. What answers must be this app, unchanged."""
+    site = urlsplit(config.url)
+    host = site.hostname or ""
+    answer = _get(http.client.HTTPSConnection(host, site.port, timeout=20))
+    if answer.status != 200:
+        raise Failed(f"{config.url} answers {answer.status}, not a page. Does factualreport-web run, and does "
+                     "something in front turn visitors away?")
+    if "no-transform" not in (answer.getheader("Cache-Control") or ""):
+        raise Failed(f"what answers at {config.url} is not this version of the app")
+    plain = _get(http.client.HTTPConnection(host, 80, timeout=20))
+    if not (plain.getheader("Location") or "").startswith("https://"):
+        raise Failed(f"http://{host} does not lead to https, so a text could travel unprotected")
+    return f"{config.url} shows the app, and plain http leads there"
+
+
+def _tunnel() -> str:
+    """cloudflared writes the full address of a request into its log when a visitor leaves early or the app restarts."""
+    if not (systemctl := shutil.which("systemctl")):
+        said = ""
+    else:
+        said = subprocess.run([systemctl, "show", "cloudflared", "--property=LoadState,Environment"],  # noqa: S603
+                              capture_output=True, text=True, check=False).stdout
+    if "LoadState=loaded" not in said:
+        return "cloudflared is no service here. See to it yourself that it runs with TUNNEL_LOGLEVEL=fatal"
+    if "TUNNEL_LOGLEVEL=fatal" not in said:
+        raise Failed("cloudflared would write the addresses of reports into its log. "
+                     "Set TUNNEL_LOGLEVEL=fatal for it, see docs/SERVER.md")
+    return "cloudflared keeps the addresses of reports out of its log"

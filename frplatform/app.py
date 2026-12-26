@@ -151,7 +151,14 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     @app.context_processor
     def shared() -> dict[str, Any]:
         return {"login": signin is not None, "address": g.get("address"), "told": told_cookie in request.cookies,
-                "site": config.url or request.host_url[:-1]}
+                "through": config.through, "site": config.url or request.host_url[:-1]}
+
+    @app.before_request
+    def only_by_https() -> BaseResponse | None:
+        """nginx sees to this by itself. A tunnel hands plain http on, and says so."""
+        if config.behind_proxy and request.headers.get("X-Forwarded-Proto") == "http":
+            return redirect(config.url + request.full_path.removesuffix("?"), 301)
+        return None
 
     @app.before_request
     def only_from_our_own_pages() -> None:
@@ -240,7 +247,8 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
         if config.behind_proxy:  # From now on this browser takes no address here without https
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.endpoint != "static":
-            response.headers["Cache-Control"] = "no-store"
+            # no-transform: else Cloudflare turns each email address in a report into “[email protected]”
+            response.headers["Cache-Control"] = "no-store, no-transform"
         return response
 
     @app.get("/")

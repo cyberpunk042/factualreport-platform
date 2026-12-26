@@ -49,6 +49,7 @@ class Config:
     port: int = 8080
     url: str = ""
     proxy: str = "127.0.0.1"
+    through: str = ""
     leave_to: str = "https://www.wikipedia.org/"
     email: Mail | None = None
     daemon_url: str = "http://127.0.0.1:8732"
@@ -81,6 +82,9 @@ class Config:
             raise ConfigError("[auth.email] needs [server].url: the message says where the code belongs")
         if self.url and site.scheme == "http" and not (here and _is_loopback(self.host)):
             raise ConfigError("[server].url must be https if other computers can reach the app")
+        if self.through and not (self.behind_proxy and self.through.isprintable() and self.through.strip()):
+            raise ConfigError("[server].through names the company between your visitors and this computer, such as "
+                              "Cloudflare. It needs an https address in [server].url")
         try:
             ipaddress.ip_address(self.proxy)
         except ValueError:
@@ -98,6 +102,7 @@ _KEYS: dict[tuple[str, str], tuple[str, type]] = {
     ("server", "port"): ("port", int),
     ("server", "url"): ("url", str),
     ("server", "proxy"): ("proxy", str),
+    ("server", "through"): ("through", str),
     ("server", "leave_to"): ("leave_to", str),
     ("daemon", "url"): ("daemon_url", str),
     ("daemon", "token"): ("daemon_token", str),

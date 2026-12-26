@@ -155,5 +155,5 @@ def test_no_page_tells_others_its_address_or_is_kept(client: FlaskClient) -> Non
                  f"{address}/1/report.txt", f"{address}/1/text", "/return", "/r/unknown"):
         headers = client.get(path).headers
         assert headers["Referrer-Policy"] == "no-referrer"
-        assert headers["Cache-Control"] == "no-store"
+        assert headers["Cache-Control"] == "no-store, no-transform"  # Cloudflare would rewrite addresses
         assert "default-src 'none'" in headers["Content-Security-Policy"]

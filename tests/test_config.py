@@ -30,6 +30,7 @@ def test_the_example_works() -> None:
     '[server]\nurl = "http://localhost"\nhost = "0.0.0.0"\n' + MAIL,
     '[server]\nurl = "https://report.example.org/app"\n' + MAIL,
     SITE + 'proxy = "*"\n' + MAIL,
+    '[server]\nthrough = "Cloudflare"', SITE + 'through = " "\n' + MAIL,
 ])
 def test_wrong_settings_are_refused(tmp_path: Path, text: str) -> None:
     file = tmp_path / "config.toml"

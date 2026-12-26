@@ -8,17 +8,20 @@
 #
 #   deploy/install.sh https://report.example.org                 # dry run: print the plan
 #   sudo deploy/install.sh https://report.example.org --apply
+#   sudo deploy/install.sh https://report.example.org --tunnel --apply   # behind a Cloudflare tunnel
 #   sudo deploy/install.sh --apply                               # update: the address is known
 #
 set -euo pipefail
 umask 022  # The service must be able to read the program
 
-usage() { echo "usage: $0 [https://your.address] [--apply]" >&2; exit 2; }
+usage() { echo "usage: $0 [https://your.address] [--tunnel] [--apply]" >&2; exit 2; }
 APPLY=0
+TUNNEL=0
 URL=""
 for word in "$@"; do
   case "$word" in
     --apply) APPLY=1 ;;
+    --tunnel) TUNNEL=1 ;;
     https://*) URL="${word%/}" ;;
     *) usage ;;
   esac
@@ -77,6 +80,9 @@ do_it install -m 0644 "$REPO_ROOT/deploy/backup.py" "$HOME_DIR/backup.py"
 # 4. The settings. Never replace them.
 if [[ -f "$CONFIG_DST" ]]; then
   say "settings:  $CONFIG_DST already exists — leaving it untouched"
+  if [[ $TUNNEL -eq 1 ]] && ! grep -Eq '^ *through *= *"[^"]' "$CONFIG_DST" 2>/dev/null; then
+    say "           Add this under [server], so that the pages tell people: through = \"Cloudflare\""
+  fi
 elif [[ -n "$URL" ]]; then
   say "settings:  will write $CONFIG_DST, with the token from $DAEMON_CONFIG"
   if [[ $APPLY -eq 1 ]]; then
@@ -86,7 +92,7 @@ elif [[ -n "$URL" ]]; then
     install -m 0640 -o root -g "$ACCOUNT" /dev/null "$CONFIG_DST"
     cat > "$CONFIG_DST" <<EOF
 [server]
-url = "$URL"
+url = "$URL"$([[ $TUNNEL -eq 0 ]] || printf '\nthrough = "Cloudflare"   # it passes on every text, and the pages say so')
 
 [daemon]
 url = "http://127.0.0.1:8732"
@@ -111,7 +117,12 @@ fi
 if [[ -z "$DOMAIN" && -r "$CONFIG_DST" ]]; then
   DOMAIN="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb")).get("server", {}).get("url", "").removeprefix("https://").strip("/"))' "$CONFIG_DST")"
 fi
-if [[ -e "$SITE_DST" ]]; then
+if [[ $TUNNEL -eq 0 && -r "$CONFIG_DST" ]] && grep -Eq '^ *through *= *"[^"]' "$CONFIG_DST"; then
+  TUNNEL=1
+fi
+if [[ $TUNNEL -eq 1 ]]; then
+  say "tunnel:    no nginx site needed. Point the tunnel to http://127.0.0.1:8080, see docs/SERVER.md"
+elif [[ -e "$SITE_DST" ]]; then
   say "nginx:     $SITE_DST already exists — leaving it untouched"
 elif [[ ! -d /etc/nginx/sites-available ]]; then
   say "nginx:     not here. Take deploy/nginx.conf as a pattern for your web server"

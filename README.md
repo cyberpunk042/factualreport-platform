@@ -56,7 +56,7 @@ use the computer, turn on `[auth]` in the daemon's settings and put the same tok
 
 ## Let others in
 
-**[docs/SERVER.md](docs/SERVER.md) takes you from an empty server to a site** with https, codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
+**[docs/SERVER.md](docs/SERVER.md) takes you from an empty server to a site** with https (behind nginx or a Cloudflare tunnel), codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
 
 If your web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
 about visitors, and make sure that only it can reach the app. Take [`deploy/nginx.conf`](deploy/nginx.conf) as a pattern: **both logs must be off.**

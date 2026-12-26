@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from frplatform import check as checking
 from frplatform import cli
 from frplatform.app import create_app
 from frplatform.check import check
@@ -82,9 +83,10 @@ def test_everything_works(tmp_path: Path, server: tuple[Box, Any], capsys: pytes
     monkeypatch.setattr(os, "geteuid", lambda: 1000, raising=False)
     box, mail = server
     daemon = StandIn()
+    monkeypatch.setattr(checking, "_site", lambda _: "seen")  # Has its own tests
     config = Config(url="https://report.example.org", data_dir=tmp_path / "new", email=mail)
     assert check(config, daemon, "me@example.org")
-    assert [line.split()[0] for line in capsys.readouterr().out.splitlines()] == ["ok"] * 4
+    assert [line.split()[0] for line in capsys.readouterr().out.splitlines()] == ["ok"] * 5
     assert daemon.deleted, "the sample must not stay"
     assert box.mails[0][0] == ["me@example.org"] and "code" not in str(box.mails[0][1]["Subject"])
 
