@@ -48,7 +48,7 @@ sudo git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Trans
 ```
 
 ```bash
-sudo git -C /opt/src/ntnrt checkout v0.10.1
+sudo git -C /opt/src/ntnrt checkout v0.11.0
 ```
 
 The installer only says what it would do until you add `--apply`:
@@ -174,14 +174,14 @@ sudo systemctl start factualreport-backup
 ```
 
 ```bash
-cd /opt/src/ntnrt && sudo git fetch --tags && sudo git checkout v0.10.2 && sudo scripts/install_platform.sh --apply
+cd /opt/src/ntnrt && sudo git fetch --tags && sudo git checkout v0.12.0 && sudo scripts/install_platform.sh --apply
 ```
 
 ```bash
 cd /opt/src/factualreport-platform && sudo git pull && sudo deploy/install.sh --apply
 ```
 
-`v0.10.2` stands for the version you want. The installers restart what runs, and people see “try again” for some seconds. A report that was being made is made again. Your settings, your nginx site and your `systemctl edit` changes stay. Then run the check of step 6. To go back, check out the version before and run the installer again.
+`v0.12.0` stands for the version you want. The installers restart what runs, and people see “try again” for some seconds. A report that was being made is made again. Your settings, your nginx site and your `systemctl edit` changes stay. Then run the check of step 6. To go back, check out the version before and run the installer again.
 
 Ubuntu keeps nginx, Redis and Python safe by itself if `unattended-upgrades` is on: `systemctl status unattended-upgrades`.
 
