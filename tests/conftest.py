@@ -6,17 +6,48 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 import pytest
+from flask import Flask
 from flask.testing import FlaskClient
+from waitress import wasyncore
+from waitress.server import create_server
 
 from frplatform.app import create_app
 from frplatform.config import Config
 from frplatform.daemon import DaemonDown, DaemonError, HttpDaemon
+
+
+@contextmanager
+def serving(app: Flask, **settings: Any) -> Iterator[int]:
+    """The app in the real web server. Gives its port.
+
+    The order of the end matters. If a pipe is closed while a thread still uses it, that thread
+    writes its wake-up byte into whichever file got the number next: once, a new database.
+    """
+    server: Any = create_server(app, host="127.0.0.1", port=0, **settings)
+    end = threading.Event()
+
+    def run() -> None:
+        while not end.is_set():
+            wasyncore.loop(timeout=0.05, map=server._map, count=1)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    try:
+        yield server.effective_port
+    finally:
+        end.set()
+        thread.join()
+        server.task_dispatcher.shutdown()
+        wasyncore.close_all(server._map)
+
 
 REDIS = os.environ.get("REDIS_URL", "")
 PROGRESS: dict[str, Any] = {

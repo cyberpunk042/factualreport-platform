@@ -4,19 +4,17 @@ from __future__ import annotations
 
 import json
 import os
-import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
-from waitress.server import create_server
 
 import frplatform
 from frplatform.app import create_app
 from frplatform.config import Config
-from tests.conftest import StandIn
+from tests.conftest import StandIn, serving
 
 BROWSER = os.environ.get("BROWSER", "")
 pytestmark = pytest.mark.skipif(not BROWSER, reason="Set BROWSER to chromium, firefox or webkit")
@@ -37,11 +35,8 @@ def browser() -> Iterator[Browser]:
 def site(daemon: StandIn, tmp_path: Path) -> Iterator[str]:
     example = Path(frplatform.__file__).with_name("example.json")
     daemon.data = json.loads(example.read_text(encoding="utf-8"))["report"]
-    server: Any = create_server(create_app(Config(data_dir=tmp_path, leave_to=LEAVE), daemon), host="127.0.0.1", port=0)
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    yield f"http://127.0.0.1:{server.effective_port}"
-    server.close()
+    with serving(create_app(Config(data_dir=tmp_path, leave_to=LEAVE), daemon)) as port:
+        yield f"http://127.0.0.1:{port}"
 
 
 def open_page(browser: Browser, site: str, problems: list[str], width: int = 1300) -> Page:

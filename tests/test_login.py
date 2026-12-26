@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
-from waitress.server import create_server
 from werkzeug.test import TestResponse
 
 from frplatform import signin as rules
@@ -25,7 +24,7 @@ from frplatform.config import Config, Mail
 from frplatform.daemon import DaemonDown
 from frplatform.mail import AddressRefused, MailDown
 from frplatform.signin import SignIn, TooMany, Verdict, clean_address
-from tests.conftest import StandIn
+from tests.conftest import StandIn, serving
 from tests.test_pages import words
 
 TEXT = "\nHe grabbed <my> arm.\nThen he left."
@@ -298,23 +297,17 @@ def test_only_the_proxy_says_who_asks(config: Config, daemon: StandIn, post: Pos
 
     def codes(settings: Config) -> list[int]:
         app = create_app(settings, daemon, post, SignIn(config.data_dir))
-        server = create_server(app, host="127.0.0.1", port=0, **_proxy(settings))
-        port = server.socket.getsockname()[1]  # type: ignore[union-attr]
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
         statuses = []
-        for i in range(21):
-            data = urllib.parse.urlencode({"text": "x", "email": f"p{i}@example.org"}).encode()
-            request = urllib.request.Request(f"http://127.0.0.1:{port}/code", data=data,
-                                             headers={"X-Forwarded-For": f"203.0.113.{i}, 198.51.100.7"})
-            try:
-                with urllib.request.urlopen(request) as answer:
-                    statuses.append(answer.status)
-            except urllib.error.HTTPError as e:
-                statuses.append(e.code)
-        # Not close(): a worker that is still busy would write its wake-up byte into whichever file
-        # got the number of the closed pipe, for example the database
-        server.task_dispatcher.shutdown()
+        with serving(app, **_proxy(settings)) as port:
+            for i in range(21):
+                data = urllib.parse.urlencode({"text": "x", "email": f"p{i}@example.org"}).encode()
+                request = urllib.request.Request(f"http://127.0.0.1:{port}/code", data=data,
+                                                 headers={"X-Forwarded-For": f"203.0.113.{i}, 198.51.100.7"})
+                try:
+                    with urllib.request.urlopen(request) as answer:
+                        statuses.append(answer.status)
+                except urllib.error.HTTPError as e:
+                    statuses.append(e.code)
         return statuses
 
     assert codes(config) == [200] * 20 + [429]  # The proxy adds the last address. The first is the visitor's own claim
