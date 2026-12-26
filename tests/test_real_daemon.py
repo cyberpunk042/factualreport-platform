@@ -11,6 +11,7 @@ from flask.testing import FlaskClient
 
 from frplatform import wording
 from frplatform.app import create_app
+from frplatform.check import check
 from frplatform.config import Config
 from frplatform.daemon import API, DaemonDown, HttpDaemon
 from frplatform.references import for_reading
@@ -131,3 +132,8 @@ def test_every_section_and_stage_has_words(real: HttpDaemon) -> None:
     while real.job(job_id)["status"] in ("queued", "accepted", "running"):
         time.sleep(0.2)
     assert set(real.report(job_id)["record"]["steps"]) <= set(wording.STAGES)
+
+
+def test_the_check_makes_a_real_report(real: HttpDaemon, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    check(Config(data_dir=tmp_path), real, None)
+    assert "ok      report: made one in" in capsys.readouterr().out

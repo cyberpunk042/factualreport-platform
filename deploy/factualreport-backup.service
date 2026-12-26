@@ -1,0 +1,15 @@
+[Unit]
+Description=FactualReport backup (reports, addresses and settings)
+
+[Service]
+Type=oneshot
+# How many to keep: `systemctl edit factualreport-backup`, with an empty ExecStart= first. A deleted
+# report stays in a backup until that one goes.
+ExecStart=/usr/bin/python3 /opt/factualreport-web/backup.py make --keep 7
+UMask=0077
+PrivateTmp=true
+PrivateNetwork=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups -/var/lib/factualreport -/var/lib/factualreport-web
+NoNewPrivileges=true

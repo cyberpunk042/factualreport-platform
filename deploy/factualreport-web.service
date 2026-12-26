@@ -1,0 +1,45 @@
+[Unit]
+Description=FactualReport web app, behind a web server that speaks https
+# It talks to `fr web`. If that is not up yet, the pages say so, and it need not start again.
+After=network-online.target fr-web.service
+Wants=network-online.target
+
+[Service]
+User=factualreport-web
+Group=factualreport-web
+# To change something here, use `systemctl edit factualreport-web`: an update replaces this file.
+ExecStart=/opt/factualreport-web/.venv/bin/frplatform --config /etc/factualreport-web/config.toml
+Restart=always
+RestartSec=3
+# 2: the settings are wrong. Trying again would not help
+RestartPreventExitStatus=2
+TimeoutStopSec=10
+
+# Only its own folder can be written, and only by it. The reports are elsewhere, out of its reach.
+StateDirectory=factualreport-web
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

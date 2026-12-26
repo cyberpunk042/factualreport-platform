@@ -53,37 +53,13 @@ use the computer, turn on `[auth]` in the daemon's settings and put the same tok
 
 ## Let others in
 
-This needs a mail server and a web server that speaks https in front of the app.
+**[docs/SERVER.md](docs/SERVER.md) takes you from an empty server to a site** with https, codes by mail, backups and updates. The parts are in [`deploy/`](deploy/).
 
-```toml
-[server]
-url = "https://report.example.org"
-
-[auth.email]
-server = "smtp.example.org"
-from = "FactualReport <no-reply@example.org>"
-user = "..."
-password = "..."
-```
-
-Keep this file readable for the app's user only. For nginx, inside the `server` block with your certificate:
-
-```nginx
-access_log off;             # the address of a report is the key to it
-client_max_body_size 2m;
-client_body_buffer_size 2m;  # keeps texts out of temporary files
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-}
-```
-
-If the web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
-about visitors, and make sure that only it can reach the app.
+If your web server runs on another computer, put its IP address into `[server].proxy`, so that the app believes what it says
+about visitors, and make sure that only it can reach the app. Take [`deploy/nginx.conf`](deploy/nginx.conf) as a pattern: **both logs must be off.**
 
 **What the login is:** proof that somebody reads a mailbox. It opens submitting, and no report.
-[SDD-003 §0.2](docs/SDD-003-platform-surface.md) has the rules and their limits. To sign everybody out, stop the app and delete
-`signin.sqlite` in its data folder.
+[SDD-003 §0.2](docs/SDD-003-platform-surface.md) has the rules and their limits.
 
 ## Check a change
 
@@ -101,7 +77,7 @@ says whether the two still fit.
 - **A report has two addresses.** The writer's opens everything, their own text and the names included. The other is for
   sharing: it shows the report and how it was made, and changes nothing.
 - **Labels do not hide everything.** Dates, vehicles and how people look stay in the report, and names can be missed.
-- The address of a report is the key to it. The app writes no access log, and a proxy in front of it must not either.
+- The address of a report is the key to it. The app keeps it out of its log, and a proxy in front of it must too, in its error log as well.
 - **The writer can delete a report** with its text and names, and close the address that was shared. What happened when stays in the
   daemon's log, and so do your backups.
 - **The daemon deletes nothing by itself** unless you turn it on in its settings. The pages then say so:

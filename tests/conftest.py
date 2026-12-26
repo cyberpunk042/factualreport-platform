@@ -72,8 +72,13 @@ class StandIn:
         if self.problem:
             raise self.problem
 
+    def version(self) -> tuple[int, int]:
+        self._maybe_fail()
+        return 1, 2
+
     def submit(self, text: str, details: str) -> str:
         self._maybe_fail()
+        assert details in ("inline", "separate"), "The real daemon refuses anything else"
         self.sent.append((text, details))
         return "job_secret" if len(self.sent) == 1 else f"job_secret{len(self.sent)}"
 

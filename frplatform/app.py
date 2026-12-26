@@ -197,6 +197,8 @@ def create_app(config: Config, daemon: Daemon | None = None, mailer: Mailer | No
     @app.after_request
     def headers(response: Response) -> Response:
         response.headers.update(HEADERS)
+        if config.behind_proxy:  # From now on this browser takes no address here without https
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
         return response

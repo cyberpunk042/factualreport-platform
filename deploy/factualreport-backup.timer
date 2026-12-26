@@ -1,0 +1,10 @@
+[Unit]
+Description=FactualReport backup, every night
+
+[Timer]
+OnCalendar=*-*-* 03:20
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

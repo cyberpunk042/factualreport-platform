@@ -2,7 +2,7 @@
 
 > Status: **approved by the operator on 2026-12-25** ("Create repo and approve"), as amended in §0.1. Bits P1 to P3
 > and P5 are built, P4 (SMS) is not. The operator judged P1's walk (§7) and started P2 the same day ("Start P2 login").
-> What came after the bits is in §0.5 and §0.6.
+> What came after the bits is in §0.5 to §0.8.
 > Owner: operator-directed 2026-12-25 ("the platform will not look like this at all… a real web app with SSR"); agent-authored, humbly.
 > Builds on: SDD-001 (the platform beneath), `FactualReport.md` (the vision), the improvement list's evidence.
 > A job will be made for the Claude AI session to take the build over; this doc is the design it should not have to guess at.
@@ -251,6 +251,34 @@ chose this as the third step (2026-12-26: "Start source of lines").
 - **The numbers are on the screen only.** On paper and in the text file there is no list that they could point to. The page "How
   this report was made" can be printed as well, and says every line in full.
 - **Older reports stay as they are**: they show the sentence for events only. This needs NTNRT 0.10.0.
+
+## 0.8 On a server, as built
+
+The operator said "Start server setup" on 2026-12-26. [SERVER.md](SERVER.md) is the guide, and `deploy/` has the parts.
+
+### What was wrong before
+
+- **The daemon's service never started.** Its file called `fr` in a way that `fr` refuses. It would also have run as root. Fixed in NTNRT 0.10.1.
+- **The API ran on a development server** that logged the number of every job. NTNRT 0.10.1 uses waitress.
+- **Three ways for the address of a report to get into a log:** nginx's *error* log, which `access_log off` does not touch; this app's own log, when a page breaks or a visitor leaves early; and the block that `certbot --nginx` adds. The README had closed only the first log. Now nginx writes neither, every line of the app's log passes a filter, and certbot only fetches the certificate.
+
+### Decisions
+
+| Decision | Why |
+|---|---|
+| Two users | The web app is what strangers talk to. If it is broken into, the daemon's files are still closed. It can still ask the API for any report whose job number it knows |
+| The daemon reaches no other computer | A narrative cannot leave. An AI model elsewhere has to be allowed by hand |
+| Files of ours in `/usr/local/lib/systemd`, yours in `/etc` | An update can replace ours and never touches yours |
+| Installers say first, do with `--apply` | The same habit as the daemon's script had |
+| Backup with SQLite's own copy, database first | The newest entries are only in the `-wal` file. Files of jobs that the copy does not know are left out |
+| Sign-in data stays out of backups | Email addresses are promised to go after about a day |
+| `--check` makes a real report | The API answers even when the worker is down |
+
+### What was tried
+
+On Ubuntu 24.04 with systemd, nginx, a mail server with TLS and a certificate authority for tests: every step of the guide but the deploy key; a visit from the first page over the code to the report; a search of all logs for the address, which finds it with nginx's own settings and not with ours; the daemon killed in the middle of a report; wrong settings; all data lost and restored; a reboot; an update.
+
+**Not tried:** a real mail provider, the real Let's Encrypt, IPv6, other systems.
 
 ## 1. Humility first — what this doc is and is not
 

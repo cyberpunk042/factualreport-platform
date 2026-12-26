@@ -57,6 +57,15 @@ class SmtpMailer:
                 raise AddressRefused from None
             raise MailDown from None
 
+    def try_out(self, to: str) -> None:
+        """Send a test message. Unlike `send`, it lets the mail server's own words through."""
+        message = self._letter(to, "Test: FactualReport can send mail")
+        message.set_content(f"This server sends the sign-in codes for {self._site}\n")
+        with self._connect() as server:
+            if self._mail.user:
+                server.login(self._mail.user, self._mail.password)
+            server.send_message(message, parseaddr(self._mail.sender)[1], [to])
+
     def _connect(self) -> smtplib.SMTP:
         mail = self._mail
         if mail.security == "tls":
@@ -72,17 +81,21 @@ class SmtpMailer:
 
     def _message(self, to: str, code: str) -> EmailMessage:
         """It says nothing of a report: others may see the mailbox."""
-        message = EmailMessage()
-        message["From"] = self._mail.sender
-        message["To"] = to
-        message["Subject"] = "Your sign-in code"
-        message["Date"] = formatdate()
-        message["Message-ID"] = make_msgid(domain=parseaddr(self._mail.sender)[1].rpartition("@")[2])
-        message["Auto-Submitted"] = "auto-generated"
+        message = self._letter(to, "Your sign-in code")
         message.set_content(
             f"Your code is {code[:4]} {code[4:]}\n\n"
             f"Type it on the page where you asked for it, at {self._site}\n"
             "It works once, for 10 minutes. We never ask for it in any other place, so give it to nobody.\n\n"
             "If you did not ask for a code, you can ignore this message.\n"
         )
+        return message
+
+    def _letter(self, to: str, subject: str) -> EmailMessage:
+        message = EmailMessage()
+        message["From"] = self._mail.sender
+        message["To"] = to
+        message["Subject"] = subject
+        message["Date"] = formatdate()
+        message["Message-ID"] = make_msgid(domain=parseaddr(self._mail.sender)[1].rpartition("@")[2])
+        message["Auto-Submitted"] = "auto-generated"
         return message
